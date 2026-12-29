@@ -239,6 +239,7 @@ function openWeek(n) {
   const w = WEEKS.find(x => x.n === n), k = weekKey(w);
   if (!msgs[k]) msgs[k] = { key: k, wk: n, title: w.title, week: w.week, series: SERIES, ans: {}, day: '', step: 0, created: Date.now(),
     src: { series: SERIES, week: w.week, title: w.title, reading: w.reading, outline: [], days: {} } };
+  if (w.outline.length) msgs[k].src.outline = w.outline;
   if (part === 0) return go('outline', k);
   go('work', k, STEPS.findIndex(x => x.pi === part));
 }
@@ -250,13 +251,10 @@ function renderOutline() {
     <button class="btn sm ghost" data-a="weeks">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
-    ${has ? olHtml(m.src.outline) : w && w.posts[0]
-      // 直接嵌入部落格原頁，不複製內文
-      ? `<iframe class="blog" src="${SITE}/${w.posts[0]}" title="本週綱目（晨興部落格）"></iframe>
-      <p class="small"><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">在新分頁打開</a></p>`
-      : '<p class="mut">部落格還沒有本週綱目。</p>'}
+    ${has ? olHtml(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
+      : `<p class="mut">本週綱目還沒抓到。</p>${w && w.posts[0] ? `<p><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">到部落格看本週綱目</a></p>` : ''}`}
     <div class="row" style="margin-top:24px"><button class="btn pri" data-a="write">開始寫開頭的話</button>
-    <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上綱目（寫稿時可引用）'}</button></div>
+    <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上本週綱目'}</button></div>
   </div>`;
 }
 function renderWeeks() {
@@ -483,7 +481,7 @@ async function loadWeeks() {
   try {
     const d = await (await fetch('weeks.json', { cache: 'no-store' })).json();
     SERIES = d.series;
-    WEEKS = d.weeks.map(w => ({ ...w, week: '第' + cnNum(w.n) + '週' }));
+    WEEKS = d.weeks.map(w => ({ ...w, week: '第' + cnNum(w.n) + '週', outline: SY.parse(w.text || '').outline }));
     render();
   } catch (e) {}
 }
