@@ -160,3 +160,8 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .bar2 .out,.bar2 .plus{--k:var(--brand)}
 .final:has(.bar2){padding-bottom:90px}
 
+.wbox{margin:14px 0;padding:12px 14px;background:var(--card);border:1.5px solid var(--line);border-radius:14px}
+.wbox h3{font:700 18px "Noto Serif TC",serif;color:var(--brand);margin:0 0 6px}
+.circle.sm{font:500 18px/1.9 "Noto Sans TC",sans-serif;margin:4px 0}
+.circle.sm.l3{padding-inline-start:1.4em;font-size:17px}
+.circle .n{color:var(--brand);margin-inline-end:4px}

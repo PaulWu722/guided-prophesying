@@ -26,6 +26,7 @@ const PARTS = [
       tips: ['把讀經的經文從頭讀一遍，找出直接產生篇題的那幾節。', '對照恢復本的註解與串珠，留意關鍵辭的意義。', '說出經文裡的啟示與真理，不只是重述內容。'] },
     { id: 'o3', t: '綱要思路', ref: 'outline', dyn: true, fields: [
       ['o3s', '分段與鑰字', '把大點分組，寫下每一組的鑰字。', 'hide'],
+      ['o3w', '大點與中點關鍵詞', '各大點和底下中點圈出的關鍵詞。', 'hide'],
       ['o3a', '大點相串', '把所有大點連起來，說出這篇信息的脈絡。']],
       tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
   ] },
@@ -261,15 +262,30 @@ function renderRead() {
 }
 /* ---------- 開頭的話：解篇題 ---------- */
 // 螢光筆標記存成「起-迄-顏色」字元區段，每個詞各一個顏色
-const ranges = m => (m.ans.o1ki || '').split(',').filter(x => x.includes('-')).map(x => x.split('-').map(Number));
-const marked = (m, i) => ranges(m).find(([a, b]) => i >= a && i <= b);
-function markAttrs(m, i) {
-  const r = marked(m, i);
+// t 是標記的對象：'t' 是篇題；數字是綱要第幾條（中點、小點）
+const rkey = t => t === 't' ? 'o1ki' : 'mk' + t;
+const textOfT = (m, t) => t === 't' ? m.title : ((m.src.outline || [])[t]?.text || '');
+const ranges = (m, t = 't') => (m.ans[rkey(t)] || '').split(',').filter(x => x.includes('-')).map(x => x.split('-').map(Number));
+const marked = (m, i, t = 't') => ranges(m, t).find(([a, b]) => i >= a && i <= b);
+function markAttrs(m, i, t = 't') {
+  const r = marked(m, i, t);
   return r ? `aria-pressed="true" data-c="${(r[2] || 0) % 6}"${i === r[0] ? ' data-s' : ''}${i === r[1] ? ' data-e' : ''}` : 'aria-pressed="false"';
 }
-function paint(m, from, to) {
-  let a = Math.min(from, to), b = Math.max(from, to), rs = ranges(m);
-  const hit = a === b && marked(m, a);
+const markable = (m, t, s) => [...s].map((c, i) =>
+  `<button type="button" data-ch="${i}" data-t="${t}" ${markAttrs(m, i, t)}>${esc(c)}</button>`).join('');
+const wordsOf = (m, t) => { const ch = [...textOfT(m, t)]; return ranges(m, t).map(([x, y]) => ch.slice(x, y + 1).join('')); };
+// 各大點底下圈出的關鍵詞，整理成一段存進 o3w
+function sumWords(m) {
+  const ol = m.src.outline || []; let cur = null; const out = [];
+  ol.forEach((x, i) => {
+    if (x.lv === 1) { cur = { n: x.n, w: wordsOf(m, i) }; out.push(cur); }
+    else if (cur && x.lv === 2 && ranges(m, i).length) cur.w.push(...wordsOf(m, i));
+  });
+  m.ans.o3w = out.filter(g => g.w.length).map(g => g.n + '、' + g.w.join('、')).join('\n');
+}
+function paint(m, from, to, t = 't') {
+  let a = Math.min(from, to), b = Math.max(from, to), rs = ranges(m, t);
+  const hit = a === b && marked(m, a, t);
   if (hit) rs = rs.filter(r => r[0] !== hit[0]); // 點一下已標的詞：擦掉
   else {
     const over = rs.filter(([x, y]) => y >= a && x <= b);
@@ -279,9 +295,8 @@ function paint(m, from, to) {
     let c = over[0]?.[2] ?? 0; while (used.includes(c) && c < 5) c++;
     rs = rs.concat([[a, b, c]]).sort((p, q) => p[0] - q[0]);
   }
-  const chars = [...m.title];
-  m.ans.o1ki = rs.map(r => r.join('-')).join(',');
-  m.ans.o1k = rs.map(([x, y]) => chars.slice(x, y + 1).join('')).join('、');
+  m.ans[rkey(t)] = rs.map(r => r.join('-')).join(',');
+  if (t === 't') m.ans.o1k = wordsOf(m, 't').join('、'); else sumWords(m);
   saveMsg(m);
   render();
 }
@@ -289,21 +304,45 @@ let drag = null;
 const chAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ch]');
 const preview = () => document.querySelectorAll('[data-ch]').forEach(el => {
   const i = +el.dataset.ch;
-  el.classList.toggle('hl', !!drag && i >= Math.min(drag.from, drag.to) && i <= Math.max(drag.from, drag.to));
+  el.classList.toggle('hl', !!drag && el.dataset.t === drag.t && i >= Math.min(drag.from, drag.to) && i <= Math.max(drag.from, drag.to));
 });
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('[data-ch]'); if (!el) return;
-  e.preventDefault(); drag = { from: +el.dataset.ch, to: +el.dataset.ch }; preview();
+  e.preventDefault(); drag = { t: el.dataset.t, from: +el.dataset.ch, to: +el.dataset.ch }; preview();
 });
 document.addEventListener('pointermove', e => {
   if (!drag) return;
-  const el = chAt(e); if (el) { drag.to = +el.dataset.ch; preview(); }
+  const el = chAt(e); if (el && el.dataset.t === drag.t) { drag.to = +el.dataset.ch; preview(); } // 只在同一條裡拖
 });
 document.addEventListener('pointerup', () => {
   if (!drag) return;
-  const { from, to } = drag; drag = null; preview(); paint(curMsg(), from, to);
+  const { t, from, to } = drag; drag = null; preview(); paint(curMsg(), from, to, t === 't' ? 't' : +t);
 });
 document.addEventListener('pointercancel', () => { drag = null; preview(); });
+
+/* ---------- 開頭的話：圈大點、中點關鍵詞（一個大點一頁） ---------- */
+let wp = 0; // 目前在第幾個大點的那一頁
+function majorBlocks(m) {
+  const ol = m.src.outline || [], out = [];
+  ol.forEach((x, i) => { if (x.lv === 1) out.push([i]); else if (out.length && x.lv === 2) out[out.length - 1].push(i); });
+  return out;
+}
+function renderWords() {
+  const m = curMsg(), ol = m.src.outline || [], bl = majorBlocks(m);
+  $('curTitle').textContent = '';
+  if (wp >= bl.length) wp = Math.max(0, bl.length - 1);
+  const blk = bl[wp] || [];
+  const h = blk.map(i => { const x = ol[i];
+    return `<p class="circle sm l${x.lv}"><span class="n">${esc(x.n)}${x.lv === 3 ? '.' : '、'}</span>${markable(m, i, x.text)}</p>`; }).join('');
+  const last = wp >= bl.length - 1;
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="wprev">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    <p class="ask">把這個大點和底下中點的關鍵詞，用拖的圈出來（點一下可擦掉）。</p>
+    ${bl.length ? `<p class="small mut">第 ${wp + 1} 個大點，共 ${bl.length} 個</p><section class="wbox">${h}</section>` : '<p class="empty">本週綱目還沒抓到。</p>'}
+    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="wnext">${last ? '下一步' : '下一個大點'}</button></div>
+  </div>`;
+}
 
 function renderSolve() {
   const m = curMsg();
@@ -312,8 +351,7 @@ function renderSolve() {
     <button class="btn sm ghost" data-a="read">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     <p class="ask">請像畫螢光筆一樣，在篇題上拖一拖，把關鍵字標出來（點一下可擦掉）。</p>
-    <p class="circle">${[...m.title].map((c, i) =>
-      `<button type="button" data-ch="${i}" ${markAttrs(m, i)}>${esc(c)}</button>`).join('')}</p>
+    <p class="circle">${markable(m, 't', m.title)}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="group">下一步</button></div>
@@ -362,7 +400,7 @@ function renderGroup() {
       <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea></div>
       <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">還沒有大點</p>'}</div></section>`).join('')}
     <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
-    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="write">下一步</button></div>
+    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="words">下一步</button></div>
     <div class="bar2" role="toolbar" aria-label="分組">
       <span class="small">${sel === null ? '先點一個大點' : '大點' + esc(mj[sel]?.n) + ' 放進'}</span>
       <div class="nums">${Array.from({ length: boxCount(m) }, (_, b) => `<button type="button" data-c="${b % 6}" data-bar="${b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}
@@ -588,7 +626,7 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : renderHome();
   if (view === 'group') updateBar();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
@@ -628,7 +666,7 @@ $('app').addEventListener('click', async e => {
   const d = el.dataset, m = curMsg();
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
   if (d.week) return openWeek(+d.week);
-  if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
+  if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch, d.t === 't' ? 't' : +d.t); return; }
   // 鍵盤操作：把大點依序移到下一個框，最後回到上方
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
   if (d.bar !== undefined) { if (sel === null) return toast('先點一個大點'); return assign(m, sel, d.bar === '' ? null : +d.bar); }
@@ -643,6 +681,9 @@ $('app').addEventListener('click', async e => {
     case 'read': return go('read');
     case 'solve': return go('solve');
     case 'group': return go('group');
+    case 'words': wp = 0; return go('words');
+    case 'wnext': if (wp < majorBlocks(m).length - 1) { wp++; return go('words'); } return go('work', cur, 0);
+    case 'wprev': if (wp > 0) { wp--; return go('words'); } return go('group');
     case 'addbox': m.ans.o3n = String(boxCount(m) + 1); saveMsg(m); render(); return;
     case 'outline': return go('outline');
     case 'write': return go('work', cur, 0);
