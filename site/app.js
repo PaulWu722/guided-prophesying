@@ -1,0 +1,477 @@
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DN = '一二三四五六';
+const SITE = 'https://blog.udn.com/mobile/ymch130';
+// weeks.json is rebuilt daily from the blog by update.py
+let SERIES = '', WEEKS = [];
+const weekKey = w => hash('blog|' + SERIES + '|' + w.n);
+const postLinks = w => `<p class="links">${w.posts.map((id, i) => id ? `<a href="${SITE}/${id}" target="_blank" rel="noopener">${i ? '週' + '一二三四五六'[i - 1] : '綱目'}</a>` : '').join('')}</p>`;
+const PFX = 'shenyan.v1.m.';
+const PARTNUM = '一二三四五六七八九十';
+
+const PARTS = [
+  { id: 'open', name: '開頭的話', note: '鳥瞰', steps: [
+    { id: 'o1', t: '篇題（解題）', ref: 'title', fields: [
+      ['o1a', '項目', '這篇篇題講的是什麼？用一句話說出主題的項目。'],
+      ['o1b', '屬性', '這個項目有什麼特點、對比或層次？'],
+      ['o1c', '負擔', '這篇信息盼望我們看見什麼、經歷什麼？'],
+      ['o1d', '根據', '篇題根據哪些經文、哪段職事的話？']],
+      tips: ['先把篇題唸幾遍，圈出關鍵辭。', '解題不是解釋每個字，而是幫聖徒一聽就抓住這篇的重點。', '四個欄位不必都很長，抓住要點就好。'] },
+    { id: 'o2', t: '經文', ref: 'verses', fields: [
+      ['o2a', '經文如何產生篇題', '哪幾節經文直接帶出篇題？它們怎麼說？'],
+      ['o2b', '經文的啟示與真理', '從經文、註解與串珠，你看見什麼啟示和真理？']],
+      tips: ['把讀經的經文從頭讀一遍，找出直接產生篇題的那幾節。', '對照恢復本的註解與串珠，留意關鍵辭的意義。', '說出經文裡的啟示與真理，不只是重述內容。'] },
+    { id: 'o3', t: '綱要思路', ref: 'outline', dyn: true, fields: [
+      ['o3a', '大點相串', '把所有大點連起來，說出這篇信息的脈絡。']],
+      tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
+  ] },
+  { id: 'proph', name: '週間申言稿', steps: [
+    { id: 'p1', t: '找申言主題', ref: 'days', pickDay: true, fields: [
+      ['p1a', '我的申言主題', '從週一到週六選一天，用一句話寫下主題。']],
+      tips: ['選一天你最有感覺、最受光照的內容。', '主題要小而清楚，一篇申言講透一點就好。', '可以借用那天綱要裡的一句話當主題。'] },
+    { id: 'p2', t: '找主要經文', ref: 'dayVerses', fields: [
+      ['p2a', '主要經文', '選一到三處最能支持主題的經文，並寫下它和主題的關係。']],
+      tips: ['從當天晨興的經文開始找，也可以用讀經裡的其他經文。', '按經文旁的「＋」就能加入右邊的欄位。', '少而精，比多而散更有力。'] },
+    { id: 'p3', t: '啟示的話', ref: 'dayBody', fields: [
+      ['p3a', '啟示的話', '根據主題、經文和當天的職事信息，你看見了什麼？']],
+      tips: ['讀當天的綱要與晨興內容，找出點亮主題的話。', '說出「看見了什麼」，而不是「應該作什麼」。', '在左邊選取文字，再按「加入所選文字」就能引用。'] },
+    { id: 'p4', t: '應用', ref: 'dayMinistry', fields: [
+      ['p4a', '應用', '引用合適的職事信息，把真理帶到生活的經歷與享受裡。']],
+      tips: ['從信息選讀中找一段合適的職事信息來應用。', '帶到日常：學校、工作、家庭、召會生活。', '應用要具體，讓聽的人知道怎麼享受、怎麼經歷。'] },
+    { id: 'p5', t: '經歷', ref: 'dayAll', optional: true, fields: [
+      ['p5a', '我的經歷（可略過）', '這週主在哪件事上光照你？你怎樣經歷這個真理？']],
+      tips: ['核對自己：這週有沒有生活中的光照與經歷？', '簡短、真實，見證基督而不是見證自己。', '若沒有合適的經歷，可以留白。'] }
+  ] },
+  { id: 'close', name: '總結', steps: [
+    { id: 'c1', t: '尋求負擔的話', ref: 'review', fields: [
+      ['c1a', '本篇重點', '這篇信息最重要的是什麼？'],
+      ['c1b', '聖徒的需要', '你觀察到聖徒現在需要什麼？'],
+      ['c1c', '召會的水流', '這篇信息和召會目前的水流有什麼關聯？'],
+      ['c1d', '負擔的話', '把上面三點合起來，寫下你要說的負擔。']],
+      tips: ['回顧這篇的重點，想想聖徒現在的需要。', '結合召會目前的水流與交通。', '最後把負擔濃縮成幾句話。'] },
+    { id: 'c2', t: '調整與補充', ref: 'review', fields: [
+      ['c2a', '調整不準確的發表', '申言中哪句話說得不夠準確？該怎麼說才準？'],
+      ['c2b', '補充不足的部分', '開頭或申言中漏了什麼重要的點？']],
+      tips: ['回頭讀左邊自己寫的稿，找出說得不夠準確的地方。', '開頭和申言中有沒有漏掉的重點？', '結語可以修正與補足，讓整篇更完整。'] },
+    { id: 'c3', t: '總結', ref: 'review', fields: [
+      ['c3a', '總結', '加強開頭的話，綜合申言的見證，作一個總結。']],
+      tips: ['呼應開頭的話，把篇題再說得更清楚。', '綜合申言的見證，指出共同的亮光。', '用一兩句話收尾，帶聖徒一同轉向主。'] }
+  ] }
+];
+const STEPS = [];
+PARTS.forEach((p, pi) => p.steps.forEach((s, si) => STEPS.push({ ...s, pi, si, part: p })));
+
+/* ---------- 儲存 ---------- */
+let msgs = {};
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+function loadLocal() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(PFX)) { const m = lsGet(k); if (m && m.key) msgs[m.key] = m; }
+    }
+  } catch (e) {}
+}
+let db = null, uid = null, pend = new Set(), busy = false, pushT = 0;
+function setSync(t) { $('sync').textContent = t; }
+function saveMsg(m, remote = true) {
+  m.upd = Date.now();
+  lsSet(PFX + m.key, m);
+  if (remote && db) { pend.add(m.key); clearTimeout(pushT); pushT = setTimeout(pushNext, 1500); }
+}
+function pushNext() {
+  if (busy || !db) return;
+  const k = pend.values().next().value; if (!k) return;
+  pend.delete(k); busy = true;
+  const m = msgs[k];
+  const p = m ? db.doc('data/users/' + uid + '/' + k).set(JSON.parse(JSON.stringify(m)))
+              : db.doc('data/users/' + uid + '/' + k).delete();
+  p.then(() => setSync('已存到你的帳號')).catch(() => setSync('已存在這台裝置'))
+   .finally(() => { busy = false; pushNext(); });
+}
+async function connectDb() {
+  if (!window.claude || !window.claude.use) return;
+  try {
+    const [d, u] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    if (!d || !u) return;
+    const id = await u.id(); if (!id) return;
+    const snap = await Promise.race([d.collection('data/users/' + id).get(), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 10000))]);
+    db = d; uid = id;
+    const seen = new Set();
+    snap.docs.forEach(ds => {
+      const r = JSON.parse(JSON.stringify(ds.data() || {}));
+      if (!r.key) return; seen.add(r.key);
+      const l = msgs[r.key];
+      if (!l || (r.upd || 0) > (l.upd || 0)) { msgs[r.key] = r; lsSet(PFX + r.key, r); }
+      else if ((l.upd || 0) > (r.upd || 0)) pend.add(r.key);
+    });
+    Object.keys(msgs).forEach(k => { if (!seen.has(k)) pend.add(k); });
+    setSync('已連到你的帳號');
+    pushNext();
+    if (view === 'weeks') render();
+  } catch (e) { db = null; }
+}
+let dl = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(x => { dl = x; if (view === 'final') render(); }).catch(() => {});
+
+/* ---------- 工具 ---------- */
+function hash(s) { let h = 5381; for (const c of s) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return 'm' + h.toString(36); }
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); toast('已複製'); }
+  catch (e) { dialog('請手動複製', `<textarea readonly id="cpBox">${esc(t)}</textarea>`, [['關閉', 'btn', closeDlg]]); const b = $('cpBox'); b.focus(); b.select(); }
+}
+const majors = m => (m.src.outline || []).filter(x => x.lv === 1);
+function stepFields(st, m) {
+  const f = st.fields.slice();
+  if (st.dyn) {
+    const mj = majors(m);
+    if (mj.length) mj.forEach((x, i) => f.push(['o3m' + i, x.n + '、' + short(x.text, 26), '這一大點底下的中點怎樣發展？用自己的話串起來。']));
+    else f.push(['o3b', '大點底下的中點', '每個大點底下的中點怎樣發展？']);
+  }
+  return f;
+}
+const short = (s, n) => { s = String(s || '').replace(/—[^—]*$/, ''); return s.length > n ? s.slice(0, n) + '…' : s; };
+const filled = (m, st) => stepFields(st, m).filter(f => (m.ans[f[0]] || '').trim()).length;
+function progress(m) {
+  let a = 0, b = 0;
+  STEPS.forEach(st => { if (st.optional) return; const f = stepFields(st, m); b += f.length; a += f.filter(x => (m.ans[x[0]] || '').trim()).length; });
+  return b ? a / b : 0;
+}
+
+/* ---------- 狀態 ---------- */
+let part = 0, view = 'home', cur = null, step = 0, lastField = null, lastSel = '', ins = [];
+const curMsg = () => msgs[cur];
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => ({ view, cur, step, part }));
+
+function go(v, key, s) {
+  view = v; if (key !== undefined) cur = key; if (s !== undefined) step = s;
+  if (view !== 'home' && view !== 'weeks' && !curMsg()) view = 'home';
+  if (view === 'work' && curMsg()) { curMsg().step = step; lsSet(PFX + cur, curMsg()); }
+  render(); window.scrollTo(0, 0);
+}
+
+/* ---------- 對話框 ---------- */
+function dialog(title, body, acts) {
+  $('dlgT').textContent = title; $('dlgBody').innerHTML = body;
+  const a = $('dlgAct'); a.innerHTML = '';
+  acts.forEach(([t, cls, fn, id]) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = t; if (id) b.id = id; b.onclick = fn; a.appendChild(b); });
+  $('dlg').hidden = false;
+}
+function closeDlg() { $('dlg').hidden = true; }
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) closeDlg(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('dlg').hidden) closeDlg(); });
+
+function importDlg(targetKey) {
+  dialog('補上這篇的信息內容', `
+    <ol class="small" style="margin:0 0 10px;padding-inline-start:1.3em">
+      <li>打開 <a href="${SITE}" target="_blank" rel="noopener">晨興部落格</a>，開啟本週的文章。</li>
+      <li>全選頁面文字並複製（電腦按 Ctrl+A、Ctrl+C；手機長按後選「全選」）。</li>
+      <li>貼到下面，系統會自動找出篇題、讀經、綱要和週一到週六的內容。</li></ol>
+    <textarea id="pasteBox" placeholder="把整頁文字貼在這裡"></textarea>
+    <div id="found" class="found">還沒有貼上內容。</div>
+    `,
+    [['取消', 'btn ghost', closeDlg], ['更新內容', 'btn pri', () => doImport(targetKey), 'impGo']]);
+  $('impGo').disabled = true;
+  $('pasteBox').addEventListener('input', () => {
+    const p = SY.parse($('pasteBox').value), s = SY.summary(p);
+    const f = $('found');
+    if (!$('pasteBox').value.trim()) { f.textContent = '還沒有貼上內容。'; $('impGo').disabled = true; return; }
+    if (!s.ok) { f.innerHTML = '找不到篇題或綱要。請確認貼上的是晨興聖言整頁的文字。'; $('impGo').disabled = true; return; }
+    f.innerHTML = `<b>${esc(p.week)}　${esc(p.title || '（找不到篇題）')}</b><br>
+      讀經：${esc(p.reading || '（找不到）')}<br>
+      綱要：${s.majors} 個大點、共 ${s.items} 條　·　每日晨興：找到 ${s.days} 天`;
+    $('impGo').disabled = false;
+  });
+  $('pasteBox').focus();
+}
+function doImport(targetKey) {
+  const p = SY.parse($('pasteBox').value);
+  const m = msgs[targetKey];
+  m.src = p; if (!p.title) p.title = m.title;
+  m.title = p.title; m.week = p.week || m.week; m.series = p.series || m.series;
+  saveMsg(m); closeDlg(); toast('已載入');
+  go('work', m.key, step);
+}
+function delDlg(k) {
+  const m = msgs[k];
+  dialog('刪除這一篇？', `<p>「${esc(m.title)}」和你寫的稿都會刪除，無法復原。</p>`,
+    [['取消', 'btn ghost', closeDlg], ['刪除', 'btn acc', () => {
+      delete msgs[k]; lsDel(PFX + k); if (db) { pend.add(k); pushNext(); } closeDlg(); render();
+    }]]);
+}
+function backupDlg() {
+  const data = JSON.stringify({ app: 'shenyan', v: 1, msgs: Object.values(msgs) });
+  dialog('匯出備份', `<p class="small">複製下面整段文字保存起來；換裝置時用「匯入備份」貼上即可還原。</p><textarea readonly id="bk">${esc(data)}</textarea>`,
+    [['關閉', 'btn ghost', closeDlg], ['複製', 'btn pri', () => copy(data)]]);
+}
+function restoreDlg() {
+  dialog('匯入備份', `<textarea id="rs" placeholder="貼上之前匯出的備份文字"></textarea><p class="small mut">同一篇會保留較新的版本。</p>`,
+    [['取消', 'btn ghost', closeDlg], ['匯入', 'btn pri', () => {
+      try {
+        const d = JSON.parse($('rs').value); let n = 0;
+        (d.msgs || []).forEach(m => {
+          if (!m || typeof m.key !== 'string' || !/^m[0-9a-z]+$/.test(m.key) || !m.src || !m.ans) return;
+          const l = msgs[m.key]; if (l && (l.upd || 0) >= (m.upd || 0)) return;
+          if (!Array.isArray(m.src.outline)) m.src.outline = []; if (!m.src.days || typeof m.src.days !== 'object') m.src.days = {};
+          msgs[m.key] = m; lsSet(PFX + m.key, m); if (db) pend.add(m.key); n++;
+        });
+        pushNext(); closeDlg(); toast(`匯入了 ${n} 篇`); render();
+      } catch (e) { toast('這段文字不是有效的備份'); }
+    }]]);
+}
+
+/* ---------- 首頁：只選部分 ---------- */
+const partName = p => p.name + (p.note ? '（' + p.note + '）' : '');
+function renderHome() {
+  $('curTitle').textContent = '';
+  return `<div class="pick3">${PARTS.map((p, i) => `<button type="button" data-part="${i}">${partName(p)}</button>`).join('')}</div>`;
+}
+/* ---------- 第二頁：選週數 ---------- */
+function openWeek(n) {
+  const w = WEEKS.find(x => x.n === n), k = weekKey(w);
+  if (!msgs[k]) msgs[k] = { key: k, wk: n, title: w.title, week: w.week, series: SERIES, ans: {}, day: '', step: 0, created: Date.now(),
+    src: { series: SERIES, week: w.week, title: w.title, reading: w.reading, outline: [], days: {} } };
+  go('work', k, STEPS.findIndex(x => x.pi === part));
+}
+function renderWeeks() {
+  $('curTitle').textContent = '';
+  const keys = WEEKS.map(weekKey);
+  const others = Object.values(msgs).filter(m => !keys.includes(m.key)).sort((a, b) => (b.upd || 0) - (a.upd || 0));
+  return `
+  <button class="btn sm ghost" data-a="home">‹ 返回</button>
+  <h2 class="sec">${partName(PARTS[part])}：選擇週數</h2>
+  <p class="mut">${SERIES ? esc(SERIES) : '週數清單載入失敗，請重新整理。'}</p>
+  <div class="pick3">${WEEKS.map(w => `<button type="button" data-week="${w.n}">${w.week}<small>${esc(w.title)}</small></button>`).join('')}</div>
+  ${others.length ? `<h2 class="sec">之前寫的篇章</h2><div class="list">${others.map(m => `
+    <div class="item"><div class="t"><b>${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</b></div>
+      <div class="row"><button class="btn sm pri" data-a="open" data-k="${m.key}">開啟</button>
+      <button class="btn sm ghost" data-a="del" data-k="${m.key}">刪除</button></div></div>`).join('')}</div>` : ''}
+  <div class="row small"><button class="btn sm ghost" data-a="backup">匯出備份</button><button class="btn sm ghost" data-a="restore">匯入備份</button></div>`;
+}
+
+/* ---------- 參考資料 ---------- */
+function insBtn(text) { ins.push(text); return `<button class="btn sm ghost" data-ins="${ins.length - 1}" aria-label="加入">＋</button>`; }
+function olHtml(items, maxLv = 4) {
+  if (!items.length) return '<p class="empty">沒有綱要內容。</p>';
+  let d = null;
+  return '<ul class="ol">' + items.filter(x => x.lv <= maxLv).map(x => {
+    const head = x.day && x.day !== d && maxLv > 2 ? (d = x.day, `<li class="day">週${x.day}</li>`) : '';
+    return head + `<li class="l${x.lv}"><span class="n">${esc(x.n)}${/\d|[a-z]/.test(x.n) ? '.' : '、'}</span>${esc(x.text)}</li>`;
+  }).join('') + '</ul>';
+}
+function versesHtml(vs, withIns) {
+  return vs.map(v => `<div class="scr">${withIns ? insBtn(v.ref + '　' + v.text) : ''}<span class="vref">${esc(v.ref)}</span>${esc(v.text)}</div>`).join('');
+}
+function needDay(m) {
+  return `<p class="empty">先選一天作申言主題：</p><div class="row">${DN.split('').map(d => `<button class="btn sm" data-day="${d}">週${d}</button>`).join('')}</div>`;
+}
+const noSrc = m => !(m.src.outline || []).length && !Object.keys(m.src.days || {}).length;
+function refHtml(st, m) {
+  const s = m.src, D = s.days || {};
+  if (noSrc(m) && st.ref !== 'review' && st.ref !== 'days') return `<p class="empty">這一篇還沒有信息內容。</p><button class="btn pri" data-a="reimport">貼上信息內容</button>`;
+  const day = m.day, dd = D[day];
+  switch (st.ref) {
+    case 'title': return `<p class="mut small">${esc(s.series)}</p>
+      <h3 style="font-size:24px;margin:4px 0 8px">${esc(s.week)}　${esc(s.title)}</h3>
+      ${s.reading ? `<p><b>讀經：</b>${esc(s.reading)}</p>` : ''}
+      <p><b>大點</b></p>${olHtml(s.outline || [], 1)}`;
+    case 'verses': {
+      const seen = new Set(); let h = s.reading ? `<p><b>讀經：</b>${esc(s.reading)}</p>` : '';
+      DN.split('').forEach(d => { const vs = (D[d] ? D[d].verses : []).filter(v => !seen.has(v.ref) && seen.add(v.ref)); if (vs.length) h += `<div class="day">週${d}</div>` + versesHtml(vs, true); });
+      return h + `<p class="small mut">註解與串珠請對照恢復本聖經。</p>`;
+    }
+    case 'outline': return olHtml(s.outline || []);
+    case 'days': return `<div class="daycards">${DN.split('').map(d => {
+      const items = (s.outline || []).filter(x => x.day === d && x.lv <= 2);
+      const vs = D[d] ? D[d].verses.map(v => v.ref).join('、') : '';
+      return `<div class="dc${m.day === d ? ' on' : ''}"><h4>週${d}<button class="btn sm ${m.day === d ? 'acc' : ''}" data-day="${d}">${m.day === d ? '已選' : '選這天'}</button></h4>
+        ${items.length ? olHtml(items, 2) : '<p class="small mut">（這天綱要接續前一天）</p>'}
+        ${vs ? `<p class="small mut">晨興經文：${esc(vs)}</p>` : ''}</div>`;
+    }).join('')}</div>`;
+    case 'dayVerses': if (!day) return needDay(m);
+      return `<div class="day">週${day}　晨興經文</div>${dd ? versesHtml(dd.verses, true) : '<p class="empty">沒有這天的經文。</p>'}
+        <details><summary>當天綱要</summary>${olHtml((s.outline || []).filter(x => x.day === day))}</details>
+        ${s.reading ? `<p class="small"><b>本篇讀經：</b>${esc(s.reading)}</p>` : ''}`;
+    case 'dayBody': if (!day) return needDay(m);
+      return `<div class="day">週${day}　綱要</div>${olHtml((s.outline || []).filter(x => x.day === day))}
+        <div class="day">晨興餧養</div>${dd ? dd.body.map(p => `<p>${esc(p)}</p>`).join('') : '<p class="empty">沒有這天的內容。</p>'}`;
+    case 'dayMinistry': if (!day) return needDay(m);
+      return `<div class="day">週${day}　信息選讀</div>${dd ? dd.ministry.map(p => `<p>${esc(p)}</p>`).join('') + (dd.ref ? `<p class="small mut">參讀：${esc(dd.ref)}</p>` : '') : '<p class="empty">沒有這天的內容。</p>'}
+        <details><summary>當天晨興餧養</summary>${dd ? dd.body.map(p => `<p>${esc(p)}</p>`).join('') : ''}</details>`;
+    case 'dayAll': if (!day) return needDay(m);
+      return `<div class="day">週${day}</div>
+        <details open><summary>綱要</summary>${olHtml((s.outline || []).filter(x => x.day === day))}</details>
+        <details><summary>晨興餧養</summary>${dd ? dd.body.map(p => `<p>${esc(p)}</p>`).join('') : ''}</details>
+        <details><summary>信息選讀</summary>${dd ? dd.ministry.map(p => `<p>${esc(p)}</p>`).join('') : ''}</details>`;
+    case 'review': {
+      let h = '';
+      STEPS.filter(x => x.pi < 2).forEach(x => stepFields(x, m).forEach(f => { const v = (m.ans[f[0]] || '').trim(); if (v) h += `<div class="mine"><b>${esc(x.t)}・${esc(f[1])}</b>${esc(v)}</div>`; }));
+      return (h || '<p class="empty">開頭的話和週間申言稿還沒有寫內容。</p>') + `<details><summary>本篇大點</summary>${olHtml(s.outline || [], 1)}</details>`;
+    }
+  }
+  return '';
+}
+const REFNAME = { title: '篇題與大點', verses: '本篇經文', outline: '綱要', days: '週一至週六', dayVerses: '當天經文', dayBody: '當天綱要與晨興', dayMinistry: '當天職事信息', dayAll: '當天內容', review: '你寫過的稿' };
+
+/* ---------- 工作區 ---------- */
+function renderWork() {
+  const m = curMsg(); const st = STEPS[step];
+  $('curTitle').textContent = (m.week ? m.week + '　' : '') + m.title;
+  ins = [];
+  let chips = '';
+  PARTS.forEach((p, pi) => {
+    chips += `<span class="stp sep">${PARTNUM[pi]}、${p.name}</span>`;
+    STEPS.forEach((x, i) => { if (x.pi !== pi) return;
+      chips += `<button class="stp${i === step ? ' on' : ''}${filled(m, x) ? ' done' : ''}" data-step="${i}" id="chip${i}"><span class="ck"></span>${x.t}</button>`; });
+  });
+  chips += `<button class="stp" data-a="final">完整稿</button>`;
+  const fields = stepFields(st, m);
+  const n = st.part.steps.length;
+  return `<nav class="steps" aria-label="步驟">${chips}</nav>
+  <div class="work">
+    <aside class="ref" id="ref" aria-label="參考資料">
+      <div class="refhead"><h3>${REFNAME[st.ref]}</h3>
+        <button class="btn sm" id="insSel" disabled>加入所選文字</button></div>
+      ${WEEKS.filter(w => weekKey(w) === m.key).map(postLinks).join('')}
+      ${refHtml(st, m)}
+    </aside>
+    <section class="write">
+      <div class="kicker">${PARTNUM[st.pi]}、${st.part.name}　·　第 ${st.si + 1} 步，共 ${n} 步</div>
+      <h2>（${PARTNUM[st.si]}）${st.t}</h2>
+      ${st.pi === 1 && st.si > 0 || st.pickDay ? `<p>${m.day ? `<span class="pick">申言取材：週${m.day}</span>` : '<span class="mut small">還沒選申言取材的那一天。</span>'}</p>` : ''}
+      <details class="tips" open><summary>引導</summary><ul>${st.tips.map(t => `<li>${t}</li>`).join('')}</ul></details>
+      ${fields.map(f => `<div class="fld"><label for="f_${f[0]}">${esc(f[1])}</label><div class="q">${esc(f[2])}</div>
+        <textarea id="f_${f[0]}" data-f="${f[0]}" rows="4">${esc(m.ans[f[0]] || '')}</textarea></div>`).join('')}
+      <div class="nav">
+        <button class="btn" data-a="prev" ${step === 0 ? 'disabled' : ''}>上一步</button>
+        <div class="row"><button class="btn ghost sm" data-a="big">${document.body.classList.contains('big') ? '一般字' : '大字'}</button>
+        <button class="btn ghost sm" data-a="reimport">${noSrc(m) ? '貼上信息內容' : '更新內容'}</button></div>
+        ${step < STEPS.length - 1 ? '<button class="btn pri" data-a="next">下一步</button>' : '<button class="btn pri" data-a="final">看完整稿</button>'}
+      </div>
+    </section>
+  </div>`;
+}
+
+/* ---------- 完整稿 ---------- */
+function sections(m) {
+  const s = m.src, A = k => (m.ans[k] || '').trim();
+  return PARTS.map((p, pi) => ({
+    title: PARTNUM[pi] + '、' + p.name + (pi === 1 && m.day ? '（取材：週' + m.day + '）' : ''),
+    subs: p.steps.map((st, si) => ({
+      title: '（' + PARTNUM[si] + '）' + st.t,
+      multi: stepFields(st, m).length > 1,
+      items: stepFields(st, m).map(f => ({ label: f[1], text: A(f[0]) })).filter(x => x.text)
+    }))
+  }));
+}
+function textOf(m, only) {
+  const out = [];
+  if (only === undefined) { if (m.series) out.push(m.series); out.push((m.week ? m.week + '　' : '') + m.title, ''); }
+  sections(m).forEach((sec, i) => {
+    if (only !== undefined && only !== i) return;
+    out.push(sec.title);
+    sec.subs.forEach(sb => { if (!sb.items.length) return; out.push(sb.title); sb.items.forEach(it => out.push(sb.multi ? it.label + '：' + it.text : it.text)); out.push(''); });
+    out.push('');
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function renderFinal() {
+  const m = curMsg();
+  $('curTitle').textContent = (m.week ? m.week + '　' : '') + m.title;
+  return `<div class="final">
+    <p class="mut small">${esc(m.series)}</p>
+    <h1>${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h1>
+    <div class="row" style="margin-top:14px"><button class="btn pri" data-a="copyall">複製全文</button>
+      ${dl ? '<button class="btn" data-a="dl">下載文字檔</button>' : ''}
+      <button class="btn ghost" data-a="back">回去繼續寫</button></div>
+    <div class="doc">${sections(m).map((sec, i) => `<h3>${esc(sec.title)}<button class="btn sm ghost" data-copy="${i}">複製這段</button></h3>
+      ${sec.subs.map(sb => `<div class="sub">${esc(sb.title)}</div>${sb.items.length ? sb.items.map(it => `<p class="tx">${sb.multi ? `<b>${esc(it.label)}：</b>` : ''}${esc(it.text)}</p>`).join('') : '<p class="tx no">還沒寫</p>'}`).join('')}`).join('')}</div>
+  </div>`;
+}
+
+/* ---------- 繪製與事件 ---------- */
+function render() {
+  const app = $('app');
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : renderHome();
+  if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
+}
+let saveT = 0;
+$('app').addEventListener('input', e => {
+  const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  const m = curMsg(); m.ans[f] = e.target.value;
+  m.upd = Date.now(); lsSet(PFX + m.key, m);
+  clearTimeout(saveT); saveT = setTimeout(() => saveMsg(m), 800);
+  const c = $('chip' + step); if (c) c.classList.toggle('done', filled(m, STEPS[step]) > 0);
+});
+$('app').addEventListener('focusin', e => { if (e.target.dataset && e.target.dataset.f) lastField = e.target; });
+document.addEventListener('selectionchange', () => {
+  const r = $('ref'), b = $('insSel'); if (!r || !b) return;
+  const s = getSelection(), t = s ? s.toString().trim() : '';
+  if (t && s.anchorNode && r.contains(s.anchorNode)) lastSel = t;
+  b.disabled = !lastSel;
+});
+function insertText(t) {
+  let ta = lastField && document.body.contains(lastField) ? lastField : document.querySelector('.write textarea');
+  if (!ta) return;
+  const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+  const pre = a > 0 && !/\s$/.test(ta.value.slice(0, a)) ? '\n' : '';
+  ta.setRangeText(pre + t + '\n', a, b, 'end');
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.focus(); toast('已加入「' + ((ta.labels && ta.labels[0]) ? ta.labels[0].textContent : '欄位') + '」');
+}
+$('app').addEventListener('click', async e => {
+  const el = e.target.closest('button,[data-a]'); if (!el) return;
+  const d = el.dataset, m = curMsg();
+  if (d.part !== undefined) { part = +d.part; return go('weeks'); }
+  if (d.week) return openWeek(+d.week);
+  if (d.step !== undefined) return go('work', cur, +d.step);
+  if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
+  if (d.ins !== undefined) return insertText(ins[+d.ins]);
+  if (el.id === 'insSel') { if (lastSel) insertText('「' + lastSel + '」'); return; }
+  if (d.copy !== undefined) return copy(textOf(m, +d.copy));
+  switch (d.a) {
+    case 'home': return go('home');
+    case 'reimport': return importDlg(cur);
+    case 'open': return go('work', d.k, msgs[d.k].step || 0);
+    case 'final': return go('final', d.k || cur);
+    case 'del': return delDlg(d.k);
+    case 'backup': return backupDlg();
+    case 'restore': return restoreDlg();
+    case 'prev': return go('work', cur, Math.max(0, step - 1));
+    case 'next': return go('work', cur, Math.min(STEPS.length - 1, step + 1));
+    case 'back': return go('work', cur, m.step || 0);
+    case 'big': { const on = document.body.classList.toggle('big'); lsSet('shenyan.v1.big', on); el.textContent = on ? '一般字' : '大字'; return; }
+    case 'copyall': return copy(textOf(m));
+    case 'dl': {
+      try { await dl.save({ filename: (m.week ? m.week + ' ' : '') + m.title.slice(0, 30) + '－申言稿.txt', data: new Blob([textOf(m)], { type: 'text/plain;charset=utf-8' }) }); }
+      catch (err) { toast('沒有下載，可以改用「複製全文」'); }
+      return;
+    }
+  }
+});
+$('homeBtn').addEventListener('click', () => go('home'));
+
+async function loadWeeks() {
+  try {
+    const d = await (await fetch('weeks.json', { cache: 'no-store' })).json();
+    SERIES = d.series;
+    WEEKS = d.weeks.map(w => ({ ...w, week: '第' + cnNum(w.n) + '週' }));
+    render();
+  } catch (e) {}
+}
+const cnNum = n => n < 11 ? PARTNUM[n - 1] : (n < 20 ? '' : PARTNUM[Math.floor(n / 10) - 1]) + '十' + (n % 10 ? PARTNUM[n % 10 - 1] : '');
+function start(data) {
+  loadLocal();
+  if (lsGet('shenyan.v1.big')) document.body.classList.add('big');
+  if (data && data.cur && msgs[data.cur]) { view = data.view; cur = data.cur; step = data.step || 0; part = data.part || 0; }
+  render();
+  loadWeeks();
+  connectDb();
+}
+if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+}

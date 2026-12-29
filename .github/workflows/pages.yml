@@ -1,0 +1,22 @@
+name: update-and-deploy
+on:
+  push: { branches: [main] }
+  schedule: [{ cron: '0 22 * * *' }]   # 台灣時間每天早上 6 點
+  workflow_dispatch:
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: pages }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 test_update.py && python3 update.py
+      - run: |
+          git diff --quiet site/weeks.json && exit 0
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m 'update weeks' site/weeks.json
+          git push
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
