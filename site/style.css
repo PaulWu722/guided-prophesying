@@ -124,3 +124,7 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .circle{font:700 26px/2 "Noto Serif TC",serif;margin:0 0 18px;touch-action:none;user-select:none;-webkit-user-select:none}
 .circle button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:text;line-height:1.5;touch-action:none}
 .circle button[aria-pressed="true"],.circle button.hl{background:#ffe34d;color:#222}
+.topin{flex-direction:column;justify-content:center;gap:2px}
+.brand{text-align:center}
+.curtitle{flex:none;max-width:100%}
+.curtitle:empty,.sync:empty{display:none}
