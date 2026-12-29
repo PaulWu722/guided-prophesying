@@ -250,11 +250,13 @@ function renderOutline() {
     <button class="btn sm ghost" data-a="weeks">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
-    ${has ? olHtml(m.src.outline) : `<p class="mut">打開部落格的本週綱目，全選複製後貼到這裡。貼上的內容只存在這台裝置。</p>
-    <div class="row">${w && w.posts[0] ? `<a class="btn" href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">打開本週綱目</a>` : ''}
-    <button class="btn pri" data-a="reimport">貼上本週綱目</button></div>`}
+    ${has ? olHtml(m.src.outline) : w && w.posts[0]
+      // 直接嵌入部落格原頁，不複製內文
+      ? `<iframe class="blog" src="${SITE}/${w.posts[0]}" title="本週綱目（晨興部落格）"></iframe>
+      <p class="small"><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">在新分頁打開</a></p>`
+      : '<p class="mut">部落格還沒有本週綱目。</p>'}
     <div class="row" style="margin-top:24px"><button class="btn pri" data-a="write">開始寫開頭的話</button>
-    ${has ? '<button class="btn ghost sm" data-a="reimport">更新內容</button>' : ''}</div>
+    <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上綱目（寫稿時可引用）'}</button></div>
   </div>`;
 }
 function renderWeeks() {
