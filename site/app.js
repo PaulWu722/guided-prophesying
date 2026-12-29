@@ -251,7 +251,7 @@ function renderOutline() {
     <button class="btn sm ghost" data-a="weeks">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
-    ${has ? olHtml(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
+    ${has ? dayBoxes(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
       : `<p class="mut">本週綱目還沒抓到。</p>${w && w.posts[0] ? `<p><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">到部落格看本週綱目</a></p>` : ''}`}
     <div class="row" style="margin-top:24px"><button class="btn pri" data-a="write">開始寫開頭的話</button>
     <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上本週綱目'}</button></div>
@@ -282,6 +282,12 @@ function olHtml(items, maxLv = 4) {
     const head = x.day && x.day !== d && maxLv > 2 ? (d = x.day, `<li class="day">週${x.day}</li>`) : '';
     return head + `<li class="l${x.lv}"><span class="n">${esc(x.n)}${/\d|[a-z]/.test(x.n) ? '.' : '、'}</span>${esc(x.text)}</li>`;
   }).join('') + '</ul>';
+}
+// 綱目頁：每天一框，星期在左、內容在右
+function dayBoxes(items) {
+  const days = [...new Set(items.map(x => x.day))];
+  return days.map(d => `<section class="daybox">${d ? `<h3>週${d}</h3>` : '<h3></h3>'}
+    ${olHtml(items.filter(x => x.day === d).map(x => ({ ...x, day: '' })))}</section>`).join('');
 }
 function versesHtml(vs, withIns) {
   return vs.map(v => `<div class="scr">${withIns ? insBtn(v.ref + '　' + v.text) : ''}<span class="vref">${esc(v.ref)}</span>${esc(v.text)}</div>`).join('');
