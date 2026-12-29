@@ -376,12 +376,13 @@ function summarize(m) {
   const groups = Array.from({ length: boxCount(m) }, (_, b) => {
     const idx = mj.map((_, i) => i).filter(i => at.get(i) === b);
     const k = (m.ans['o3k' + b] || '').trim().replace(/\s*\n\s*/g, '、');
-    return { idx, k };
+    const v = (m.ans['o3j' + b] || '').trim();
+    return { idx, k, v };
   }).filter(g => g.idx.length).sort((x, y) => x.idx[0] - y.idx[0]);
   const many = groups.length >= 3;
   m.ans.o3s = groups.map((g, j) => {
     const lead = j === 0 ? '' : many && j === groups.length - 1 ? '最後' : '再來';
-    return lead + rangeText(g.idx.map(i => mj[i].n), g.idx) + '為第' + PARTNUM[j] + '組' + (g.k ? '，說到「' + g.k + '」' : '');
+    return lead + rangeText(g.idx.map(i => mj[i].n), g.idx) + '為第' + PARTNUM[j] + '組' + (g.k ? '，說到「' + g.k + '」' : '') + (g.v ? '，關鍵經文是' + g.v : '');
   }).join('；') + (groups.length ? '。' : '');
 }
 function place(m, i, box) {
@@ -400,7 +401,8 @@ function renderGroup() {
     <p class="ask">把整篇信息分段落：先點一個大點，再點下方橫條的數字或點框，就分進那一組（也可以按住 ⠿ 拖）。再在框的左側寫下這一組的鑰字。</p>
     <div class="pool" data-drop="">${mj.length ? rows(null) || '<p class="mut small">大點都分好了。</p>' : '<p class="empty">本週綱目還沒抓到。</p>'}</div>
     ${Array.from({ length: boxCount(m) }, (_, b) => `<section class="grp" data-c="${b % 6}">
-      <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea></div>
+      <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea>
+        <label for="f_o3j${b}">關鍵經文</label><input type="text" id="f_o3j${b}" data-f="o3j${b}" placeholder="例如：歌一2" value="${esc(m.ans['o3j' + b] || '')}"></div>
       <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">還沒有大點</p>'}</div></section>`).join('')}
     <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="words">下一步</button></div>
@@ -637,7 +639,7 @@ let saveT = 0;
 $('app').addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   const m = curMsg(); m.ans[f] = e.target.value;
-  if (f.startsWith('o3k')) summarize(m);
+  if (f.startsWith('o3k') || f.startsWith('o3j')) summarize(m);
   m.upd = Date.now(); lsSet(PFX + m.key, m);
   clearTimeout(saveT); saveT = setTimeout(() => saveMsg(m), 800);
   const c = $('chip' + step); if (c) c.classList.toggle('done', filled(m, STEPS[step]) > 0);
