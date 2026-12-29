@@ -152,6 +152,7 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ view, cur, step, part }));
 
 function go(v, key, s) {
+  sel = null;
   view = v; if (key !== undefined) cur = key; if (s !== undefined) step = s;
   if (view !== 'home' && view !== 'weeks' && !curMsg()) view = 'home';
   if (view === 'work' && curMsg()) { curMsg().step = step; lsSet(PFX + cur, curMsg()); }
@@ -337,42 +338,62 @@ function place(m, i, box) {
 function renderGroup() {
   const m = curMsg(), mj = majors(m), at = placed(m);
   $('curTitle').textContent = '';
-  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="togrp">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
+  const row = i => `<div class="pt${sel === i ? ' sel' : ''}" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="togrp">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
     `<button type="button" data-c="${b % 6}" data-to="${i}:${b}" aria-pressed="${at.get(i) === b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}組</div></div></div>`;
   const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
     <button class="btn sm ghost" data-a="solve">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
-    <p class="ask">把整篇信息分段落：點大點下面的數字，放進下面對應的框（再點一次拿出來；電腦也可以按住 ⠿ 拖）。再在框的左側寫下這一組的鑰字。</p>
+    <p class="ask">把整篇信息分段落：先點一個大點，再點下方橫條的數字或點框，就分進那一組（也可以按住 ⠿ 拖）。再在框的左側寫下這一組的鑰字。</p>
     <div class="pool" data-drop="">${mj.length ? rows(null) || '<p class="mut small">大點都分好了。</p>' : '<p class="empty">本週綱目還沒抓到。</p>'}</div>
     ${Array.from({ length: boxCount(m) }, (_, b) => `<section class="grp" data-c="${b % 6}">
       <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea></div>
       <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">還沒有大點</p>'}</div></section>`).join('')}
     <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="write">下一步</button></div>
+    <div class="bar2" role="toolbar" aria-label="分組">
+      <span class="small">${sel === null ? '先點一個大點' : '大點' + esc(mj[sel]?.n) + ' 放進'}</span>
+      <div class="nums">${Array.from({ length: boxCount(m) }, (_, b) => `<button type="button" data-c="${b % 6}" data-bar="${b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}
+      ${at.has(sel) ? '<button type="button" class="out" data-bar="">拿出</button>' : ''}</div>
+      <button type="button" class="plus" data-a="addbox" aria-label="增加一組">＋</button>
+    </div>
   </div>`;
 }
+// 框捲進畫面後，橫條上對應的數字就收起來
+function updateBar() {
+  const bar = document.querySelector('.bar2'); if (!bar) return;
+  const edge = innerHeight - bar.offsetHeight - 40;
+  document.querySelectorAll('.grp').forEach((g, b) => {
+    const n = bar.querySelector(`[data-bar="${b}"]`); if (n) n.hidden = g.getBoundingClientRect().top < edge;
+  });
+}
+addEventListener('scroll', updateBar, { passive: true });
+addEventListener('resize', updateBar);
+let sel = null, from = [0, 0]; // 點選中的大點、拖動起點
+function assign(m, i, box) { sel = null; place(m, i, box); }
+function pick(i) { sel = sel === i ? null : i; render(); }
 let grip = null; // 正在拖的大點序號
-const dropAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.grp, .pool');
-const boxOf = el => { const v = (el.matches('.grp') ? el.querySelector('.drop') : el).dataset.drop; return v === '' ? null : +v; };
+const dropAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.bar2 [data-bar], .grp, .pool');
+const boxOf = el => { const v = el.dataset.bar ?? (el.matches('.grp') ? el.querySelector('.drop') : el).dataset.drop; return v === '' ? null : +v; };
 const gripShow = over => {
   document.querySelectorAll('[data-pt]').forEach(el => el.classList.toggle('sel', +el.dataset.pt === grip));
   document.querySelectorAll('.grp, .pool').forEach(el => el.classList.toggle('over', el === over));
 };
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('[data-grip]'); if (!el) return;
-  e.preventDefault(); grip = +el.dataset.grip; gripShow();
+  e.preventDefault(); grip = +el.dataset.grip; from = [e.clientX, e.clientY]; gripShow();
 });
 document.addEventListener('pointermove', e => {
   if (grip === null) return;
   // 拖到畫面邊緣時自動捲動
-  if (e.clientY > innerHeight - 60) scrollBy(0, 14); else if (e.clientY < 90) scrollBy(0, -14);
+  if (e.clientY > innerHeight - 110 && !dropAt(e)?.dataset.bar) scrollBy(0, 14); else if (e.clientY < 90) scrollBy(0, -14);
   gripShow(dropAt(e));
 });
 document.addEventListener('pointerup', e => {
   if (grip === null) return;
   const i = grip, to = dropAt(e); grip = null; gripShow();
-  if (to) place(curMsg(), i, boxOf(to));
+  if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return pick(i); // 只是點一下
+  if (to) assign(curMsg(), i, boxOf(to));
 });
 document.addEventListener('pointercancel', () => { grip = null; gripShow(); });
 /* ---------- 開頭的話：本週綱目頁 ---------- */
@@ -555,6 +576,7 @@ function renderFinal() {
 function render() {
   const app = $('app');
   app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : renderHome();
+  if (view === 'group') updateBar();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
@@ -583,6 +605,12 @@ function insertText(t) {
   ta.focus(); toast('已加入「' + ((ta.labels && ta.labels[0]) ? ta.labels[0].textContent : '欄位') + '」');
 }
 $('app').addEventListener('click', async e => {
+  // 分段頁：點大點文字是選取，選好後點框就放進去
+  if (view === 'group' && !e.target.closest('button,textarea,label')) {
+    const pt = e.target.closest('[data-pt]'), box = e.target.closest('.grp');
+    if (box && sel !== null && (!pt || +pt.dataset.pt !== sel)) return assign(curMsg(), sel, boxOf(box));
+    if (pt) return pick(+pt.dataset.pt);
+  }
   const el = e.target.closest('button,[data-a]'); if (!el) return;
   const d = el.dataset, m = curMsg();
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
@@ -590,6 +618,7 @@ $('app').addEventListener('click', async e => {
   if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
   // 鍵盤操作：把大點依序移到下一個框，最後回到上方
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
+  if (d.bar !== undefined) { if (sel === null) return toast('先點一個大點'); return assign(m, sel, d.bar === '' ? null : +d.bar); }
   if (d.to !== undefined) { const [i, b] = d.to.split(':').map(Number); return place(m, i, placed(m).get(i) === b ? null : b); }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
