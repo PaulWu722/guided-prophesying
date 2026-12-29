@@ -259,14 +259,22 @@ function renderRead() {
 }
 /* ---------- 開頭的話：解篇題 ---------- */
 const circled = m => new Set((m.ans.o1ki || '').split(',').filter(Boolean).map(Number));
-function toggleChar(m, i) {
-  const set = circled(m); if (!set.delete(i)) set.add(i);
-  const at = [...set].sort((a, b) => a - b), chars = [...m.title];
-  m.ans.o1ki = at.join(',');
-  // 相連的字併成一個詞
-  m.ans.o1k = at.reduce((t, x, n) => t + (n && at[n - 1] !== x - 1 ? '、' : '') + chars[x], '');
+// 內建斷詞；屬靈用詞先整個保留，免得被拆開
+// shortcut: 清單是手動的，遇到拆錯的詞再加進來
+const TERMS = /(呼召|十字架|合一|滿足|得勝|召會|經綸|神聖|分賜|生命樹|身體)/;
+function words(title) {
+  const seg = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
+  let at = 0;
+  return title.split(TERMS).flatMap((part, i) => i % 2 ? [part] : [...seg.segment(part)].map(x => x.segment))
+    .map(w => { const o = { w, at, word: /[\p{L}\p{N}]/u.test(w) }; at += w.length; return o; });
+}
+function toggleWord(m, at) {
+  const set = circled(m); if (!set.delete(at)) set.add(at);
+  const picked = words(m.title).filter(x => set.has(x.at));
+  m.ans.o1ki = picked.map(x => x.at).join(',');
+  m.ans.o1k = picked.map(x => x.w).join('、');
   saveMsg(m);
-  return set.has(i);
+  return set.has(at);
 }
 function renderSolve() {
   const m = curMsg();
@@ -274,9 +282,9 @@ function renderSolve() {
   return `<div class="final">
     <button class="btn sm ghost" data-a="read">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
-    <p class="ask">先點一點篇題裡的字，把關鍵字圈出來。</p>
-    <p class="circle">${[...m.title].map((c, i) => /[\s，、。—－-]/.test(c) ? esc(c)
-      : `<button type="button" data-ch="${i}" aria-pressed="${circled(m).has(i)}">${esc(c)}</button>`).join('')}</p>
+    <p class="ask">先點一點篇題裡的詞，把關鍵字圈出來。</p>
+    <p class="circle">${words(m.title).map(x => x.word
+      ? `<button type="button" data-ch="${x.at}" aria-pressed="${circled(m).has(x.at)}">${esc(x.w)}</button>` : esc(x.w)).join('')}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
@@ -493,7 +501,7 @@ $('app').addEventListener('click', async e => {
   const d = el.dataset, m = curMsg();
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
   if (d.week) return openWeek(+d.week);
-  if (d.ch !== undefined) return el.setAttribute('aria-pressed', toggleChar(m, +d.ch));
+  if (d.ch !== undefined) return el.setAttribute('aria-pressed', toggleWord(m, +d.ch));
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
