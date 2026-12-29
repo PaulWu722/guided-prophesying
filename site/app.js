@@ -14,7 +14,7 @@ const PARTS = [
   { id: 'open', name: '開頭的話', note: '鳥瞰', steps: [
     { id: 'o1', t: '篇題（解題）', ref: 'title', fields: [
       ['o1k', '關鍵字', '篇題裡的關鍵字。'],
-      ['o1p', '白話篇題', '用三句話把篇題用白話的方式講過一遍。'],
+      ['o1p', '白話篇題', '用三到四句話把篇題用白話的方式講過一遍。'],
       ['o1a', '項目', '這篇篇題講的是什麼？用一句話說出主題的項目。'],
       ['o1b', '屬性', '這個項目有什麼特點、對比或層次？'],
       ['o1c', '負擔', '這篇信息盼望我們看見什麼、經歷什麼？'],
@@ -277,7 +277,7 @@ function renderSolve() {
     <p class="ask">先點一點篇題裡的字，把關鍵字圈出來。</p>
     <p class="circle">${[...m.title].map((c, i) => /[\s，、。—－-]/.test(c) ? esc(c)
       : `<button type="button" data-ch="${i}" aria-pressed="${circled(m).has(i)}">${esc(c)}</button>`).join('')}</p>
-    <div class="fld"><label for="f_o1p">現在，請你用三句話把篇題用白話的方式講過一遍。</label>
+    <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
   </div>`;
