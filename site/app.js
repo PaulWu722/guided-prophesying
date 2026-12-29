@@ -31,21 +31,19 @@ const PARTS = [
       tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
   ] },
   { id: 'proph', name: '週間申言稿', steps: [
-    { id: 'p1', t: '找申言主題', ref: 'days', pickDay: true, fields: [
-      ['p1a', '我的申言主題', '從週一到週六選一天，用一句話寫下主題。']],
-      tips: ['選一天你最有感覺、最受光照的內容。', '主題要小而清楚，一篇申言講透一點就好。', '可以借用那天綱要裡的一句話當主題。'] },
-    { id: 'p2', t: '找主要經文', ref: 'dayVerses', fields: [
+    { id: 'p1', t: '主題', ref: 'days', pickDay: true, fields: [
+      ['p1a', '我的申言主題', '在左邊先選一天，再點那天綱目裡的一個點，就會帶進這裡；也可以自己改寫。']],
+      tips: ['先從週一到週六選一天。', '左邊會列出那天綱目的大點、中點、小點。', '點一個你最有感覺的點，作為申言主題。'] },
+    { id: 'p2', t: '經文', ref: 'dayVerses', fields: [
       ['p2a', '主要經文', '選一到三處最能支持主題的經文，並寫下它和主題的關係。']],
-      tips: ['從當天晨興的經文開始找，也可以用讀經裡的其他經文。', '按經文旁的「＋」就能加入右邊的欄位。', '少而精，比多而散更有力。'] },
-    { id: 'p3', t: '啟示的話', ref: 'dayBody', fields: [
-      ['p3a', '啟示的話', '根據主題、經文和當天的職事信息，你看見了什麼？']],
+      tips: ['左邊列出你主題那一點後面附的經文。', '點經文就能加進「主要經文」，選一到三處就好。', '再寫一兩句，說明這處經文和主題的關係。'] },
+    { id: 'p3', t: '啟示與亮光', ref: 'dayBody', fields: [
+      ['p3a', '啟示與亮光', '根據主題、經文和當天的職事信息，你看見了什麼？']],
       tips: ['讀當天的綱要與晨興內容，找出點亮主題的話。', '說出「看見了什麼」，而不是「應該作什麼」。', '在左邊選取文字，再按「加入所選文字」就能引用。'] },
-    { id: 'p4', t: '應用', ref: 'dayMinistry', fields: [
-      ['p4a', '應用', '引用合適的職事信息，把真理帶到生活的經歷與享受裡。']],
-      tips: ['從信息選讀中找一段合適的職事信息來應用。', '帶到日常：學校、工作、家庭、召會生活。', '應用要具體，讓聽的人知道怎麼享受、怎麼經歷。'] },
-    { id: 'p5', t: '經歷', ref: 'dayAll', optional: true, fields: [
-      ['p5a', '我的經歷（可略過）', '這週主在哪件事上光照你？你怎樣經歷這個真理？']],
-      tips: ['核對自己：這週有沒有生活中的光照與經歷？', '簡短、真實，見證基督而不是見證自己。', '若沒有合適的經歷，可以留白。'] }
+    { id: 'p4', t: '應用與經歷', ref: 'dayMinistry', fields: [
+      ['p4a', '應用', '引用合適的職事信息，把真理帶到生活的經歷與享受裡。'],
+      ['p5a', '經歷（可略過）', '這週主在哪件事上光照你？你怎樣經歷這個真理？']],
+      tips: ['從信息選讀中找一段合適的職事信息來應用。', '帶到日常：學校、工作、家庭、召會生活。', '若這週有生活中的光照與經歷，簡短、真實地說，見證基督而不是見證自己。'] }
   ] },
   { id: 'close', name: '總結', steps: [
     { id: 'c1', t: '尋求負擔的話', ref: 'review', fields: [
@@ -156,6 +154,7 @@ if (hot && hot.snapshot) hot.snapshot(() => ({ view, cur, step, part }));
 function go(v, key, s) {
   sel = null;
   view = v; if (key !== undefined) cur = key; if (s !== undefined) step = s;
+  if (step >= STEPS.length || step < 0) step = 0;
   if (view !== 'home' && view !== 'weeks' && !curMsg()) view = 'home';
   if (view === 'work' && curMsg()) { curMsg().step = step; lsSet(PFX + cur, curMsg()); }
   render(); window.scrollTo(0, 0);
@@ -247,7 +246,37 @@ function openWeek(n) {
     src: { series: SERIES, week: w.week, title: w.title, reading: w.reading, outline: [], days: {} } };
   if (w.outline.length) msgs[k].src.outline = w.outline;
   if (part === 0) return go('outline', k);
+  if (part === 1) return go('pday', k);
   go('work', k, STEPS.findIndex(x => x.pi === part));
+}
+/* ---------- 週間申言稿：先選一天、導讀當天晨興聖言 ---------- */
+function renderPday() {
+  const m = curMsg();
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="weeks">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    <p class="ask">要用哪一天的晨興聖言來寫申言稿？</p>
+    <div class="pick3">${DN.split('').map(d => `<button type="button" data-pday="${d}"${m.day === d ? ' aria-pressed="true"' : ''}>週${d}</button>`).join('')}</div>
+  </div>`;
+}
+function renderPread() {
+  const m = curMsg(), d = m.day, dd = (m.src.days || {})[d], w = WEEKS.find(x => weekKey(x) === m.key);
+  const post = w && w.posts[DN.indexOf(d) + 1];
+  const items = (m.src.outline || []).filter(x => x.day === d);
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="pday">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}週${d}　晨興聖言</h2>
+    <p class="mut small">${esc(m.title)}</p>
+    ${items.length ? `<section class="daybox"><h3>綱目</h3>${olHtml(items.map(x => ({ ...x, day: '' })))}</section>` : '<p class="empty">這天沒有綱目內容。</p>'}
+    ${dd && dd.verses.length ? `<section class="wbox"><h3>晨興經文</h3>${versesHtml(dd.verses, false)}</section>` : ''}
+    ${dd && dd.body.length ? `<section class="wbox"><h3>晨興餧養</h3>${dd.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
+    ${dd && dd.ministry.length ? `<section class="wbox"><h3>信息選讀</h3>${dd.ministry.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
+    ${post ? `<p><a href="${SITE}/${post}" target="_blank" rel="noopener">到部落格讀週${d}的晨興聖言全文</a></p>` : ''}
+    <p class="pray">請用禱告的靈把這天的晨興聖言導讀一遍。</p>
+    <div class="row"><button class="btn pri" data-a="ptopic">下一步：選主題</button></div>
+  </div>`;
 }
 /* ---------- 開頭的話：篇題與大點 ---------- */
 function renderRead() {
@@ -482,6 +511,28 @@ function renderWeeks() {
   <div class="row small"><button class="btn sm ghost" data-a="backup">匯出備份</button><button class="btn sm ghost" data-a="restore">匯入備份</button></div>`;
 }
 
+// 從綱目一點的文字裡找出經文出處：「—」後面的部分和括號裡的出處；沒寫書名的沿用前一處的書名
+const NUMS = '一二三四五六七八九十百○〇';
+function verseRefs(text, ctx) {
+  const t = String(text || ''), segs = [];
+  (t.match(/[（(]([^（）()]*\d[^（）()]*)[）)]/g) || []).forEach(x => segs.push(x.slice(1, -1)));
+  const tail = t.replace(/[（(][^（）()]*[）)]/g, '').split(/[—－]/); if (tail.length > 1) segs.push(tail[tail.length - 1]);
+  const out = [];
+  segs.join('，').split(/[，,；;、]/).forEach(raw => {
+    let r = raw.split(/[—－]/)[0].replace(/^[\s　]*(參|另參|見)?/, '').replace(/[：:。．\s　]+$/, '').trim();
+    if (!/\d/.test(r) || r.length > 16) return;
+    let m = r.match(new RegExp('^([\\u4e00-\\u9fff]{1,3}?)([' + NUMS + ']+)(\\d.*)$'));
+    if (m && m[1] && !NUMS.includes(m[1][0])) { ctx.book = m[1]; ctx.chap = m[2]; }
+    else if ((m = r.match(new RegExp('^([' + NUMS + ']+)(\\d.*)$')))) { ctx.chap = m[1]; r = ctx.book + r; } // 沒有書名就照原文列出
+    else if (/^\d/.test(r) && ctx.book && ctx.chap) r = ctx.book + ctx.chap + r;
+    else if ((m = r.match(/^([\u4e00-\u9fff]{1,3})(\d.*)$/))) { ctx.book = m[1]; ctx.chap = ''; }
+    else return;
+    if (!out.includes(r)) out.push(r);
+  });
+  return out;
+}
+// 第 idx 條的經文；沒寫書名的，只沿用同一條裡前面的書名，猜不到就照原文列出
+const refsAt = (ol, idx) => ol[idx] ? verseRefs(ol[idx].text, { book: '', chap: '' }) : [];
 /* ---------- 參考資料 ---------- */
 function insBtn(text) { ins.push(text); return `<button class="btn sm ghost" data-ins="${ins.length - 1}" aria-label="加入">＋</button>`; }
 function olHtml(items, maxLv = 4) {
@@ -520,14 +571,26 @@ function refHtml(st, m) {
       return h + `<p class="small mut">註解與串珠請對照恢復本聖經。</p>`;
     }
     case 'outline': return olHtml(s.outline || []);
-    case 'days': return `<div class="daycards">${DN.split('').map(d => {
-      const items = (s.outline || []).filter(x => x.day === d && x.lv <= 2);
-      const vs = D[d] ? D[d].verses.map(v => v.ref).join('、') : '';
-      return `<div class="dc${m.day === d ? ' on' : ''}"><h4>週${d}<button class="btn sm ${m.day === d ? 'acc' : ''}" data-day="${d}">${m.day === d ? '已選' : '選這天'}</button></h4>
-        ${items.length ? olHtml(items, 2) : '<p class="small mut">（這天綱要接續前一天）</p>'}
-        ${vs ? `<p class="small mut">晨興經文：${esc(vs)}</p>` : ''}</div>`;
-    }).join('')}</div>`;
-    case 'dayVerses': if (!day) return needDay(m);
+    case 'days': {
+      // 先選一天，再列出那天綱目的大點、中點、小點，點一個作主題
+      const btns = `<div class="row">${DN.split('').map(d => `<button class="btn sm ${m.day === d ? 'acc' : ''}" data-day="${d}">週${d}</button>`).join('')}</div>`;
+      if (!m.day) return '<p>先選一天：</p>' + btns;
+      const items = (s.outline || []).map((x, i) => ({ x, i })).filter(o => o.x.day === m.day && o.x.lv <= 3);
+      return btns + `<p class="small mut" style="margin-top:12px">點一個點作為你的申言主題：</p>` + (items.length ? '<ul class="ol topics">' + items.map(({ x, i }) =>
+        `<li class="l${x.lv}"><button type="button" class="tp${String(i) === String(m.ans.p1pt) ? ' on' : ''}" data-topic="${i}"><span class="n">${esc(x.n)}${/\d|[a-z]/.test(x.n) ? '.' : '、'}</span>${esc(x.text)}</button></li>`).join('') + '</ul>'
+        : '<p class="empty">這天沒有綱目內容。</p>');
+    }
+    case 'dayVerses': {
+      // 主題那一點後面附的經文，點一下加進右邊
+      const pt = (s.outline || [])[+m.ans.p1pt];
+      if (m.ans.p1pt === undefined || m.ans.p1pt === '' || !pt) return '<p class="empty">先在「主題」那一步點一個綱目的點，這裡就會列出那一點的經文。</p>';
+      const refs = refsAt(s.outline || [], +m.ans.p1pt), have = m.ans.p2a || '';
+      return `<p class="small mut">你的主題：</p><p><span class="n">${esc(pt.n)}、</span>${esc(pt.text)}</p>
+        <p class="small mut">點經文加進右邊的「主要經文」：</p>
+        ${refs.length ? `<div class="row refchips">${refs.map(r => `<button type="button" class="btn sm${have.includes(r) ? ' acc' : ''}" data-vref="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '<p class="empty">這一點後面沒有附經文，可以從本篇讀經裡找。</p>'}
+        ${s.reading ? `<p class="small" style="margin-top:12px"><b>本篇讀經：</b>${esc(s.reading)}</p>` : ''}`;
+    }
+    case 'dayVersesOld': if (!day) return needDay(m);
       return `<div class="day">週${day}　晨興經文</div>${dd ? versesHtml(dd.verses, true) : '<p class="empty">沒有這天的經文。</p>'}
         <details><summary>當天綱要</summary>${olHtml((s.outline || []).filter(x => x.day === day))}</details>
         ${s.reading ? `<p class="small"><b>本篇讀經：</b>${esc(s.reading)}</p>` : ''}`;
@@ -642,7 +705,7 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
   if (view === 'group') updateBar();
   fabUpdate();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
@@ -688,7 +751,18 @@ $('app').addEventListener('click', async e => {
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
   if (d.bar !== undefined) { if (sel === null) return toast('先點一個大點'); return assign(m, sel, d.bar === '' ? null : +d.bar); }
   if (d.step !== undefined) return go('work', cur, +d.step);
+  if (d.pday) { m.day = d.pday; saveMsg(m); return go('pread'); }
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
+  if (d.vref !== undefined) {
+    const ta = $('f_p2a'); if (!ta) return;
+    if (!ta.value.includes(d.vref)) { lastField = ta; insertText(d.vref); }
+    render(); return;
+  }
+  if (d.topic !== undefined) {
+    const x = (m.src.outline || [])[+d.topic]; if (!x) return;
+    m.ans.p1pt = d.topic; m.ans.p1a = x.text.replace(/[—－][^—－]*$/, '').replace(/[：:，,。；]$/, '');
+    saveMsg(m); render(); return;
+  }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
   if (el.id === 'insSel') { if (lastSel) insertText('「' + lastSel + '」'); return; }
   if (d.copy !== undefined) return copy(textOf(m, +d.copy));
@@ -699,6 +773,8 @@ $('app').addEventListener('click', async e => {
     case 'solve': return go('solve');
     case 'group': return go('group');
     case 'words': wp = 0; return go('words');
+    case 'pday': return go('pday');
+    case 'ptopic': return go('work', cur, STEPS.findIndex(x => x.id === 'p1'));
     case 'wnext': if (wp < majorBlocks(m).length - 1) { wp++; return go('words'); } return go('work', cur, 0);
     case 'wprev': if (wp > 0) { wp--; return go('words'); } return go('group');
     case 'addbox': m.ans.o3n = String(boxCount(m) + 1); saveMsg(m); render(); return;
