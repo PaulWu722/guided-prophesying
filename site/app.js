@@ -243,6 +243,18 @@ function openWeek(n) {
   if (part === 0) return go('outline', k);
   go('work', k, STEPS.findIndex(x => x.pi === part));
 }
+/* ---------- 開頭的話：篇題與大點 ---------- */
+function renderRead() {
+  const m = curMsg();
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="outline">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    ${olHtml((m.src.outline || []).filter(x => x.lv === 1).map(x => ({ ...x, day: '' })))}
+    <p class="pray">請用禱告的靈把篇題和大點讀過去。</p>
+    <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
+  </div>`;
+}
 /* ---------- 開頭的話：本週綱目頁 ---------- */
 function renderOutline() {
   const m = curMsg(), w = WEEKS.find(x => weekKey(x) === m.key), has = (m.src.outline || []).length;
@@ -253,7 +265,7 @@ function renderOutline() {
     ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
     ${has ? dayBoxes(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
       : `<p class="mut">本週綱目還沒抓到。</p>${w && w.posts[0] ? `<p><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">到部落格看本週綱目</a></p>` : ''}`}
-    <div class="row" style="margin-top:24px"><button class="btn pri" data-a="write">開始寫開頭的話</button>
+    <div class="row" style="margin-top:24px"><button class="btn pri" data-a="read">開始寫開頭的話</button>
     <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上本週綱目'}</button></div>
   </div>`;
 }
@@ -422,7 +434,7 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : renderHome();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
@@ -462,6 +474,8 @@ $('app').addEventListener('click', async e => {
   switch (d.a) {
     case 'home': return go('home');
     case 'weeks': return go('weeks');
+    case 'read': return go('read');
+    case 'outline': return go('outline');
     case 'write': return go('work', cur, 0);
     case 'reimport': return importDlg(cur);
     case 'open': return go('work', d.k, msgs[d.k].step || 0);
