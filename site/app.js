@@ -13,8 +13,8 @@ const PARTNUM = '一二三四五六七八九十';
 const PARTS = [
   { id: 'open', name: '開頭的話', note: '鳥瞰', steps: [
     { id: 'o1', t: '篇題（解題）', ref: 'title', fields: [
-      ['o1k', '關鍵字', '篇題裡的關鍵字。'],
-      ['o1p', '白話篇題', '用三到四句話把篇題用白話的方式講過一遍。'],
+      ['o1k', '關鍵字', '篇題裡的關鍵字。', 'hide'],
+      ['o1p', '白話篇題', '用三到四句話把篇題用白話的方式講過一遍。', 'hide'],
       ['o1a', '項目', '這篇篇題講的是什麼？用一句話說出主題的項目。'],
       ['o1b', '屬性', '這個項目有什麼特點、對比或層次？'],
       ['o1c', '負擔', '這篇信息盼望我們看見什麼、經歷什麼？'],
@@ -25,7 +25,7 @@ const PARTS = [
       ['o2b', '經文的啟示與真理', '從經文、註解與串珠，你看見什麼啟示和真理？']],
       tips: ['把讀經的經文從頭讀一遍，找出直接產生篇題的那幾節。', '對照恢復本的註解與串珠，留意關鍵辭的意義。', '說出經文裡的啟示與真理，不只是重述內容。'] },
     { id: 'o3', t: '綱要思路', ref: 'outline', dyn: true, fields: [
-      ['o3s', '分段與鑰字', '把大點分組，寫下每一組的鑰字。'],
+      ['o3s', '分段與鑰字', '把大點分組，寫下每一組的鑰字。', 'hide'],
       ['o3a', '大點相串', '把所有大點連起來，說出這篇信息的脈絡。']],
       tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
   ] },
@@ -500,7 +500,7 @@ function refHtml(st, m) {
         <details><summary>信息選讀</summary>${dd ? dd.ministry.map(p => `<p>${esc(p)}</p>`).join('') : ''}</details>`;
     case 'review': {
       let h = '';
-      STEPS.filter(x => x.pi < 2).forEach(x => stepFields(x, m).forEach(f => { const v = (m.ans[f[0]] || '').trim(); if (v) h += `<div class="mine"><b>${esc(x.t)}・${esc(f[1])}</b>${esc(v)}</div>`; }));
+      STEPS.filter(x => x.pi < 2).forEach(x => stepFields(x, m).filter(f => f[3] !== 'hide').forEach(f => { const v = (m.ans[f[0]] || '').trim(); if (v) h += `<div class="mine"><b>${esc(x.t)}・${esc(f[1])}</b>${esc(v)}</div>`; }));
       return (h || '<p class="empty">開頭的話和週間申言稿還沒有寫內容。</p>') + `<details><summary>本篇大點</summary>${olHtml(s.outline || [], 1)}</details>`;
     }
   }
@@ -520,7 +520,8 @@ function renderWork() {
       chips += `<button class="stp${i === step ? ' on' : ''}${filled(m, x) ? ' done' : ''}" data-step="${i}" id="chip${i}"><span class="ck"></span>${x.t}</button>`; });
   });
   chips += `<button class="stp" data-a="final">完整稿</button>`;
-  const fields = stepFields(st, m);
+  // 前面幾頁寫的（關鍵字、白話篇題、分組說明）只存起來，到完整稿才一起顯示
+  const fields = stepFields(st, m).filter(f => f[3] !== 'hide');
   const n = st.part.steps.length;
   return `<nav class="steps" aria-label="步驟">${chips}</nav>
   <div class="work">
