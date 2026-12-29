@@ -338,8 +338,7 @@ function place(m, i, box) {
 function renderGroup() {
   const m = curMsg(), mj = majors(m), at = placed(m);
   $('curTitle').textContent = '';
-  const row = i => `<div class="pt${sel === i ? ' sel' : ''}" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="togrp">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
-    `<button type="button" data-c="${b % 6}" data-to="${i}:${b}" aria-pressed="${at.get(i) === b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}組</div></div></div>`;
+  const row = i => `<div class="pt${sel === i ? ' sel' : ''}" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p></div></div>`;
   const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
     <button class="btn sm ghost" data-a="solve">‹ 返回</button>
@@ -619,7 +618,6 @@ $('app').addEventListener('click', async e => {
   // 鍵盤操作：把大點依序移到下一個框，最後回到上方
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
   if (d.bar !== undefined) { if (sel === null) return toast('先點一個大點'); return assign(m, sel, d.bar === '' ? null : +d.bar); }
-  if (d.to !== undefined) { const [i, b] = d.to.split(':').map(Number); return place(m, i, placed(m).get(i) === b ? null : b); }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
