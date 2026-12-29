@@ -633,6 +633,7 @@ function render() {
   const app = $('app');
   app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : renderHome();
   if (view === 'group') updateBar();
+  fabUpdate();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
@@ -711,6 +712,55 @@ $('app').addEventListener('click', async e => {
   }
 });
 $('homeBtn').addEventListener('click', () => go('home'));
+
+
+/* ---------- 浮動稿子按鈕：可拖動，點一下看目前存好的稿，再點一下收回 ---------- */
+const fab = document.createElement('button');
+fab.type = 'button'; fab.id = 'fab'; fab.setAttribute('aria-label', '看目前的申言稿'); fab.hidden = true;
+fab.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 2h8l5 5v15H6z" fill="#fff"/><path d="M14 2v5h5" fill="none" stroke="#0d5560" stroke-width="1.6"/><path d="M8.5 11h7M8.5 14h7M8.5 17h5" stroke="#0d5560" stroke-width="1.6" stroke-linecap="round"/></svg>';
+const fabPanel = document.createElement('div');
+fabPanel.id = 'fabPanel'; fabPanel.hidden = true; fabPanel.setAttribute('role', 'dialog'); fabPanel.setAttribute('aria-label', '目前的申言稿');
+document.body.append(fabPanel, fab);
+let fabPos = lsGet('shenyan.v1.fab'), fabDrag = null;
+function fabPlace() {
+  const w = fab.offsetWidth || 56, h = fab.offsetHeight || 56;
+  const x = Math.min(Math.max(8, fabPos ? fabPos.x : innerWidth - w - 16), innerWidth - w - 8);
+  const y = Math.min(Math.max(8, fabPos ? fabPos.y : 72), innerHeight - h - 8);
+  fab.style.left = x + 'px'; fab.style.top = y + 'px';
+  if (!fabPanel.hidden) {
+    const pw = Math.min(420, innerWidth - 16);
+    fabPanel.style.width = pw + 'px';
+    fabPanel.style.left = Math.min(Math.max(8, x + w - pw), innerWidth - pw - 8) + 'px';
+    const below = y + h + 8, maxH = innerHeight - below - 8;
+    if (maxH > 220) { fabPanel.style.top = below + 'px'; fabPanel.style.bottom = ''; fabPanel.style.maxHeight = maxH + 'px'; }
+    else { fabPanel.style.top = ''; fabPanel.style.bottom = (innerHeight - y + 8) + 'px'; fabPanel.style.maxHeight = (y - 16) + 'px'; }
+  }
+}
+function fabFill() {
+  const m = curMsg(); if (!m || fabPanel.hidden) return;
+  const t = textOf(m);
+  fabPanel.innerHTML = '<div class="fph"><b>目前的申言稿</b><button type="button" class="btn sm ghost" id="fabClose">收起</button></div>' +
+    '<pre class="fpt"></pre>';
+  fabPanel.querySelector('.fpt').textContent = t || '還沒有寫任何內容。';
+  $('fabClose').onclick = () => fabToggle(false);
+}
+function fabToggle(on) { fabPanel.hidden = !on; fab.setAttribute('aria-expanded', on); fabFill(); fabPlace(); }
+function fabUpdate() { const has = !!curMsg() && view !== 'home' && view !== 'weeks'; fab.hidden = !has; if (!has) fabPanel.hidden = true; else { fabPlace(); fabFill(); } }
+fab.addEventListener('pointerdown', e => { e.preventDefault(); fab.setPointerCapture?.(e.pointerId); fabDrag = { sx: e.clientX, sy: e.clientY, x: fab.offsetLeft, y: fab.offsetTop, moved: false }; });
+fab.addEventListener('pointermove', e => {
+  if (!fabDrag) return;
+  const dx = e.clientX - fabDrag.sx, dy = e.clientY - fabDrag.sy;
+  if (!fabDrag.moved && Math.hypot(dx, dy) < 6) return;
+  fabDrag.moved = true; fabPos = { x: fabDrag.x + dx, y: fabDrag.y + dy }; fabPlace();
+});
+fab.addEventListener('pointerup', () => {
+  if (!fabDrag) return; const moved = fabDrag.moved; fabDrag = null;
+  if (moved) lsSet('shenyan.v1.fab', fabPos); else fabToggle(fabPanel.hidden);
+});
+fab.addEventListener('pointercancel', () => { fabDrag = null; });
+fab.addEventListener('click', e => { if (e.detail === 0) fabToggle(fabPanel.hidden); }); // 鍵盤
+addEventListener('resize', fabPlace);
+$('app').addEventListener('input', () => { if (!fabPanel.hidden) fabFill(); });
 
 async function loadWeeks() {
   try {
