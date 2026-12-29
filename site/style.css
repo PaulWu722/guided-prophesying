@@ -123,7 +123,15 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .ask{font-weight:700;margin:18px 0 4px}
 .circle{font:700 26px/2 "Noto Serif TC",serif;margin:0 0 18px;touch-action:none;user-select:none;-webkit-user-select:none}
 .circle button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:text;line-height:1.5;touch-action:none}
-.circle button[aria-pressed="true"],.circle button.hl{background:#ffe34d;color:#222}
+.circle button.hl{background:#ffe34d;color:#222}
+.circle button[aria-pressed="true"]{--k:#e0a800;background:#fff1a8;color:#222;border-block:2px solid var(--k)}
+.circle button[data-c="1"]{--k:#2e7d32;background:#c8f0c0}
+.circle button[data-c="2"]{--k:#1565c0;background:#c5e3ff}
+.circle button[data-c="3"]{--k:#c2185b;background:#ffd0e1}
+.circle button[data-c="4"]{--k:#6a1b9a;background:#e6d0fa}
+.circle button[data-c="5"]{--k:#d84315;background:#ffd8b8}
+.circle button[data-s]{border-inline-start:2px solid var(--k);border-start-start-radius:10px;border-end-start-radius:10px;margin-inline-start:2px}
+.circle button[data-e]{border-inline-end:2px solid var(--k);border-start-end-radius:10px;border-end-end-radius:10px;margin-inline-end:2px}
 .topin{flex-direction:column;justify-content:center;gap:2px}
 .brand{text-align:center}
 .curtitle{flex:none;max-width:100%}

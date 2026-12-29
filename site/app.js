@@ -258,23 +258,30 @@ function renderRead() {
   </div>`;
 }
 /* ---------- 開頭的話：解篇題 ---------- */
-// 螢光筆標記存成「起-迄」字元區段
+// 螢光筆標記存成「起-迄-顏色」字元區段，每個詞各一個顏色
 const ranges = m => (m.ans.o1ki || '').split(',').filter(x => x.includes('-')).map(x => x.split('-').map(Number));
-const circled = m => new Set(ranges(m).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
+const marked = (m, i) => ranges(m).find(([a, b]) => i >= a && i <= b);
+function markAttrs(m, i) {
+  const r = marked(m, i);
+  return r ? `aria-pressed="true" data-c="${(r[2] || 0) % 6}"${i === r[0] ? ' data-s' : ''}${i === r[1] ? ' data-e' : ''}` : 'aria-pressed="false"';
+}
 function paint(m, from, to) {
   let a = Math.min(from, to), b = Math.max(from, to), rs = ranges(m);
-  const hit = a === b && rs.find(([x, y]) => a >= x && a <= y);
-  if (hit) rs = rs.filter(r => r !== hit); // 點一下已標的詞：擦掉
+  const hit = a === b && marked(m, a);
+  if (hit) rs = rs.filter(r => r[0] !== hit[0]); // 點一下已標的詞：擦掉
   else {
-    rs.filter(([x, y]) => y >= a && x <= b).forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, y); });
-    rs = rs.filter(([x, y]) => y < a || x > b).concat([[a, b]]).sort((p, q) => p[0] - q[0]);
+    const over = rs.filter(([x, y]) => y >= a && x <= b);
+    over.forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, y); });
+    rs = rs.filter(r => !over.includes(r));
+    const used = rs.map(r => r[2] || 0);
+    let c = over[0]?.[2] ?? 0; while (used.includes(c) && c < 5) c++;
+    rs = rs.concat([[a, b, c]]).sort((p, q) => p[0] - q[0]);
   }
   const chars = [...m.title];
   m.ans.o1ki = rs.map(r => r.join('-')).join(',');
   m.ans.o1k = rs.map(([x, y]) => chars.slice(x, y + 1).join('')).join('、');
   saveMsg(m);
-  const on = circled(m);
-  document.querySelectorAll('[data-ch]').forEach(el => el.setAttribute('aria-pressed', on.has(+el.dataset.ch)));
+  render();
 }
 let drag = null;
 const chAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ch]');
@@ -304,7 +311,7 @@ function renderSolve() {
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     <p class="ask">請像畫螢光筆一樣，在篇題上拖一拖，把關鍵字標出來（點一下可擦掉）。</p>
     <p class="circle">${[...m.title].map((c, i) =>
-      `<button type="button" data-ch="${i}" aria-pressed="${circled(m).has(i)}">${esc(c)}</button>`).join('')}</p>
+      `<button type="button" data-ch="${i}" ${markAttrs(m, i)}>${esc(c)}</button>`).join('')}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
