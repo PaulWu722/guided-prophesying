@@ -258,33 +258,53 @@ function renderRead() {
   </div>`;
 }
 /* ---------- 開頭的話：解篇題 ---------- */
-const circled = m => new Set((m.ans.o1ki || '').split(',').filter(Boolean).map(Number));
-// 內建斷詞；屬靈用詞先整個保留，免得被拆開
-// shortcut: 清單是手動的，遇到拆錯的詞再加進來
-const TERMS = /(呼召|十字架|合一|滿足|得勝|召會|經綸|神聖|分賜|生命樹|身體)/;
-function words(title) {
-  const seg = new Intl.Segmenter('zh-Hant', { granularity: 'word' });
-  let at = 0;
-  return title.split(TERMS).flatMap((part, i) => i % 2 ? [part] : [...seg.segment(part)].map(x => x.segment))
-    .map(w => { const o = { w, at, word: /[\p{L}\p{N}]/u.test(w) }; at += w.length; return o; });
-}
-function toggleWord(m, at) {
-  const set = circled(m); if (!set.delete(at)) set.add(at);
-  const picked = words(m.title).filter(x => set.has(x.at));
-  m.ans.o1ki = picked.map(x => x.at).join(',');
-  m.ans.o1k = picked.map(x => x.w).join('、');
+// 螢光筆標記存成「起-迄」字元區段
+const ranges = m => (m.ans.o1ki || '').split(',').filter(x => x.includes('-')).map(x => x.split('-').map(Number));
+const circled = m => new Set(ranges(m).flatMap(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => a + i)));
+function paint(m, from, to) {
+  let a = Math.min(from, to), b = Math.max(from, to), rs = ranges(m);
+  const hit = a === b && rs.find(([x, y]) => a >= x && a <= y);
+  if (hit) rs = rs.filter(r => r !== hit); // 點一下已標的詞：擦掉
+  else {
+    rs.filter(([x, y]) => y >= a && x <= b).forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, y); });
+    rs = rs.filter(([x, y]) => y < a || x > b).concat([[a, b]]).sort((p, q) => p[0] - q[0]);
+  }
+  const chars = [...m.title];
+  m.ans.o1ki = rs.map(r => r.join('-')).join(',');
+  m.ans.o1k = rs.map(([x, y]) => chars.slice(x, y + 1).join('')).join('、');
   saveMsg(m);
-  return set.has(at);
+  const on = circled(m);
+  document.querySelectorAll('[data-ch]').forEach(el => el.setAttribute('aria-pressed', on.has(+el.dataset.ch)));
 }
+let drag = null;
+const chAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ch]');
+const preview = () => document.querySelectorAll('[data-ch]').forEach(el => {
+  const i = +el.dataset.ch;
+  el.classList.toggle('hl', !!drag && i >= Math.min(drag.from, drag.to) && i <= Math.max(drag.from, drag.to));
+});
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('[data-ch]'); if (!el) return;
+  e.preventDefault(); drag = { from: +el.dataset.ch, to: +el.dataset.ch }; preview();
+});
+document.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const el = chAt(e); if (el) { drag.to = +el.dataset.ch; preview(); }
+});
+document.addEventListener('pointerup', () => {
+  if (!drag) return;
+  const { from, to } = drag; drag = null; preview(); paint(curMsg(), from, to);
+});
+document.addEventListener('pointercancel', () => { drag = null; preview(); });
+
 function renderSolve() {
   const m = curMsg();
   $('curTitle').textContent = '';
   return `<div class="final">
     <button class="btn sm ghost" data-a="read">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
-    <p class="ask">先點一點篇題裡的詞，把關鍵字圈出來。</p>
-    <p class="circle">${words(m.title).map(x => x.word
-      ? `<button type="button" data-ch="${x.at}" aria-pressed="${circled(m).has(x.at)}">${esc(x.w)}</button>` : esc(x.w)).join('')}</p>
+    <p class="ask">請像畫螢光筆一樣，在篇題上拖一拖，把關鍵字標出來（點一下可擦掉）。</p>
+    <p class="circle">${[...m.title].map((c, i) =>
+      `<button type="button" data-ch="${i}" aria-pressed="${circled(m).has(i)}">${esc(c)}</button>`).join('')}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
@@ -501,7 +521,7 @@ $('app').addEventListener('click', async e => {
   const d = el.dataset, m = curMsg();
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
   if (d.week) return openWeek(+d.week);
-  if (d.ch !== undefined) return el.setAttribute('aria-pressed', toggleWord(m, +d.ch));
+  if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
