@@ -25,6 +25,7 @@ const PARTS = [
       ['o2b', '經文的啟示與真理', '從經文、註解與串珠，你看見什麼啟示和真理？']],
       tips: ['把讀經的經文從頭讀一遍，找出直接產生篇題的那幾節。', '對照恢復本的註解與串珠，留意關鍵辭的意義。', '說出經文裡的啟示與真理，不只是重述內容。'] },
     { id: 'o3', t: '綱要思路', ref: 'outline', dyn: true, fields: [
+      ['o3s', '分段與鑰字', '把大點分組，寫下每一組的鑰字。'],
       ['o3a', '大點相串', '把所有大點連起來，說出這篇信息的脈絡。']],
       tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
   ] },
@@ -314,9 +315,74 @@ function renderSolve() {
       `<button type="button" data-ch="${i}" ${markAttrs(m, i)}>${esc(c)}</button>`).join('')}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
-    <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
+    <div class="row"><button class="btn pri" data-a="group">下一步</button></div>
   </div>`;
 }
+/* ---------- 開頭的話：分段落 ---------- */
+// 分組存成「起-迄」大點序號；每組鑰字存在 o3k＋起號
+const groups = m => (m.ans.o3g || '').split(',').filter(Boolean).map(x => x.split('-').map(Number));
+function summarize(m) {
+  const mj = majors(m);
+  m.ans.o3s = groups(m).map(([a, b]) => `${mj[a]?.n}${b > a ? '～' + mj[b]?.n : ''}：${m.ans['o3k' + a] || ''}`).join('\n');
+}
+function setGroups(m, gs) {
+  m.ans.o3g = gs.sort((x, y) => x[0] - y[0]).map(g => g.join('-')).join(',');
+  summarize(m); saveMsg(m); render();
+}
+function group(m, from, to) {
+  let a = Math.min(from, to), b = Math.max(from, to);
+  const gs = groups(m), over = gs.filter(([x, y]) => y >= a && x <= b);
+  over.forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, y); });
+  const words = over.map(([x]) => m.ans['o3k' + x]).filter(Boolean);
+  over.forEach(([x]) => delete m.ans['o3k' + x]);
+  if (words.length) m.ans['o3k' + a] = words.join('、');
+  setGroups(m, gs.filter(g => !over.includes(g)).concat([[a, b]]));
+}
+function ungroup(m, a) { delete m.ans['o3k' + a]; setGroups(m, groups(m).filter(g => g[0] !== a)); }
+function renderGroup() {
+  const m = curMsg(), mj = majors(m), gs = groups(m);
+  $('curTitle').textContent = '';
+  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動分組：${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><p>${esc(mj[i].text)}</p></div>`;
+  let h = '';
+  for (let i = 0; i < mj.length; i++) {
+    const n = gs.findIndex(([a]) => a === i);
+    if (n < 0) { h += row(i); continue; }
+    const [a, b] = gs[n];
+    h += `<section class="grp" data-c="${n % 6}"><div class="row between"><b>第${n + 1}組</b><button type="button" class="btn sm ghost" data-ungroup="${a}">拆開</button></div>`;
+    for (; i <= b && i < mj.length; i++) h += row(i);
+    i--;
+    h += `<label for="f_o3k${a}">這一組的鑰字</label><input type="text" id="f_o3k${a}" data-f="o3k${a}" value="${esc(m.ans['o3k' + a] || '')}"></section>`;
+  }
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="solve">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    <p class="ask">把整篇信息分段落：按住左邊的 ⠿ 拖到另一個大點，放開就分成同一組。再寫下每一組的鑰字。</p>
+    ${h || '<p class="empty">本週綱目還沒抓到。</p>'}
+    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="write">下一步</button></div>
+  </div>`;
+}
+let grip = null;
+const ptAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-pt]');
+const gripShow = () => document.querySelectorAll('[data-pt]').forEach(el => {
+  const i = +el.dataset.pt;
+  el.classList.toggle('sel', !!grip && i >= Math.min(grip.from, grip.to) && i <= Math.max(grip.from, grip.to));
+});
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('[data-grip]'); if (!el) return;
+  e.preventDefault(); grip = { from: +el.dataset.grip, to: +el.dataset.grip }; gripShow();
+});
+document.addEventListener('pointermove', e => {
+  if (!grip) return;
+  // 拖到畫面邊緣時自動捲動
+  if (e.clientY > innerHeight - 60) scrollBy(0, 14); else if (e.clientY < 90) scrollBy(0, -14);
+  const el = ptAt(e); if (el) { grip.to = +el.dataset.pt; gripShow(); }
+});
+document.addEventListener('pointerup', () => {
+  if (!grip) return;
+  const { from, to } = grip; grip = null; gripShow();
+  if (from !== to) group(curMsg(), from, to);
+});
+document.addEventListener('pointercancel', () => { grip = null; gripShow(); });
 /* ---------- 開頭的話：本週綱目頁 ---------- */
 function renderOutline() {
   const m = curMsg(), w = WEEKS.find(x => weekKey(x) === m.key), has = (m.src.outline || []).length;
@@ -496,13 +562,14 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : renderHome();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
 $('app').addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   const m = curMsg(); m.ans[f] = e.target.value;
+  if (f.startsWith('o3k')) summarize(m);
   m.upd = Date.now(); lsSet(PFX + m.key, m);
   clearTimeout(saveT); saveT = setTimeout(() => saveMsg(m), 800);
   const c = $('chip' + step); if (c) c.classList.toggle('done', filled(m, STEPS[step]) > 0);
@@ -529,6 +596,9 @@ $('app').addEventListener('click', async e => {
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
   if (d.week) return openWeek(+d.week);
   if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
+  if (d.ungroup !== undefined) return ungroup(m, +d.ungroup);
+  // 鍵盤操作：和上一個大點併成一組
+  if (d.grip !== undefined) { if (!e.detail && +d.grip > 0) group(m, +d.grip - 1, +d.grip); return; }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
@@ -539,6 +609,7 @@ $('app').addEventListener('click', async e => {
     case 'weeks': return go('weeks');
     case 'read': return go('read');
     case 'solve': return go('solve');
+    case 'group': return go('group');
     case 'outline': return go('outline');
     case 'write': return go('work', cur, 0);
     case 'reimport': return importDlg(cur);

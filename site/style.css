@@ -136,3 +136,13 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .brand{text-align:center}
 .curtitle{flex:none;max-width:100%}
 .curtitle:empty,.sync:empty{display:none}
+.pt{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px;background:var(--card);border:1.5px solid var(--line);border-radius:12px}
+.pt p{margin:0}
+.pt.sel{background:#fff1a8;color:#222;border-color:#e0a800}
+.grip{flex:none;min-width:40px;padding:4px;font:700 15px/1.4 "Noto Serif TC",serif;color:var(--brand);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.grp{--k:#e0a800;border:2.5px solid var(--k);border-radius:16px;padding:10px 12px;margin:12px 0}
+.grp[data-c="1"]{--k:#2e7d32}.grp[data-c="2"]{--k:#1565c0}.grp[data-c="3"]{--k:#c2185b}.grp[data-c="4"]{--k:#8e44ad}.grp[data-c="5"]{--k:#d84315}
+.grp>.row b{color:var(--k)}
+.grp label{display:block;font-weight:700;margin:8px 0 4px}
+.grp input{width:100%;box-sizing:border-box}
+.between{justify-content:space-between}
