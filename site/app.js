@@ -133,6 +133,7 @@ function stepFields(st, m) {
   const f = st.fields.slice();
   if (st.dyn) {
     const mj = majors(m);
+    mj.forEach((x, i) => f.push(['o3v' + i, x.n + '、順講', '用三到四句話把這個大點和中點順順地講過一遍。', 'hide']));
     if (mj.length) mj.forEach((x, i) => f.push(['o3m' + i, x.n + '、' + short(x.text, 26), '這一大點底下的中點怎樣發展？用自己的話串起來。']));
     else f.push(['o3b', '大點底下的中點', '每個大點底下的中點怎樣發展？']);
   }
@@ -339,7 +340,9 @@ function renderWords() {
     <button class="btn sm ghost" data-a="wprev">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     <p class="ask">把這個大點和底下中點的關鍵詞，用拖的圈出來（點一下可擦掉）。</p>
-    ${bl.length ? `<p class="small mut">第 ${wp + 1} 個大點，共 ${bl.length} 個</p><section class="wbox">${h}</section>` : '<p class="empty">本週綱目還沒抓到。</p>'}
+    ${bl.length ? `<p class="small mut">第 ${wp + 1} 個大點，共 ${bl.length} 個</p><section class="wbox">${h}</section>
+    <div class="fld"><label for="f_o3v${wp}">根據你圈的關鍵詞，用三到四句話把這個大點和中點順順地講過一遍。</label>
+      <textarea id="f_o3v${wp}" data-f="o3v${wp}" rows="5">${esc(m.ans['o3v' + wp] || '')}</textarea></div>` : '<p class="empty">本週綱目還沒抓到。</p>'}
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="wnext">${last ? '下一步' : '下一個大點'}</button></div>
   </div>`;
 }
