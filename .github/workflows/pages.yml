@@ -12,6 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node test_parse.js && python3 test_update.py && python3 update.py
+        env: { SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}' }
       - run: |
           git diff --quiet site/weeks.json && exit 0
           git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m 'update weeks' site/weeks.json

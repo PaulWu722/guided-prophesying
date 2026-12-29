@@ -1,5 +1,5 @@
 """每天抓部落格：只存週數、篇題、讀經章節與文章編號（不存內文），寫進 site/weeks.json。"""
-import html, json, pathlib, re, urllib.request
+import html, json, os, pathlib, re, urllib.request
 
 BLOG = 'https://blog.udn.com'
 OUT = pathlib.Path(__file__).parent / 'site' / 'weeks.json'
@@ -8,6 +8,13 @@ LINK = re.compile(r'<a href="https://blog\.udn\.com/ymch130/(\d+)"[^>]*>\s*晨�
 def get(path):
     req = urllib.request.Request(BLOG + path, headers={'User-Agent': 'Mozilla/5.0'})
     return urllib.request.urlopen(req, timeout=30).read().decode('utf-8')
+
+def to_supabase(data, key):
+    rows = [{'series': data['series'], **w} for w in data['weeks']]
+    urllib.request.urlopen(urllib.request.Request(
+        'https://gserdnkovlwfdgcaguqe.supabase.co/rest/v1/shenyan_weeks', json.dumps(rows).encode(),
+        {'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
+         'Prefer': 'resolution=merge-duplicates'}), timeout=30)
 
 def index(page, old):
     """列表頁 -> 最新系列的各週文章編號；同系列的舊週數保留。"""
@@ -43,3 +50,5 @@ if __name__ == '__main__':
             w['title'], w['reading'] = outline(get(f"/mobile/ymch130/{w['posts'][0]}"))
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', 'utf-8')
     print(data['series'], [w['n'] for w in data['weeks']])
+    if os.environ.get('SUPABASE_SERVICE_KEY'):   # 沒設定密鑰時只更新 weeks.json
+        to_supabase(data, os.environ['SUPABASE_SERVICE_KEY'])
