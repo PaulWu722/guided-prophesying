@@ -251,7 +251,7 @@ function renderRead() {
     <button class="btn sm ghost" data-a="outline">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${olHtml((m.src.outline || []).filter(x => x.lv === 1).map(x => ({ ...x, day: '' })))}
-    <p class="pray">請用禱告的靈把篇題和大點讀過去。</p>
+    <p class="pray">請用禱告的靈把篇題和大點導讀享受一遍。</p>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
   </div>`;
 }
