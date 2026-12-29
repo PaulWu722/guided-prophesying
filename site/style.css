@@ -149,3 +149,8 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .drop .hint{margin:0;height:100%;display:flex;align-items:center;justify-content:center;border:1.5px dashed var(--line);border-radius:12px;color:var(--mut)}
 .grp.over,.pool.over{background:var(--panel);outline:3px dashed var(--brand)}
 .pool{min-height:44px;border-radius:12px;margin-bottom:20px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:14px;color:var(--mut)}
+.pick button{--k:#e0a800;min-width:44px;height:44px;border:2px solid var(--k);border-radius:10px;background:none;color:inherit;font:700 17px sans-serif;cursor:pointer}
+.pick button[data-c="1"]{--k:#2e7d32}.pick button[data-c="2"]{--k:#1565c0}.pick button[data-c="3"]{--k:#c2185b}.pick button[data-c="4"]{--k:#8e44ad}.pick button[data-c="5"]{--k:#d84315}
+.pick button[aria-pressed="true"]{background:var(--k);color:#fff}
+@media(max-width:600px){.grp{grid-template-columns:92px minmax(0,1fr);gap:8px;padding:8px}.grp .pt{flex-direction:column;gap:6px;padding:8px}}

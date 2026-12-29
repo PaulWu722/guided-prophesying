@@ -337,16 +337,17 @@ function place(m, i, box) {
 function renderGroup() {
   const m = curMsg(), mj = majors(m), at = placed(m);
   $('curTitle').textContent = '';
-  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><p>${esc(mj[i].text)}</p></div>`;
+  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="pick">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
+    `<button type="button" data-c="${b % 6}" data-to="${i}:${b}" aria-pressed="${at.get(i) === b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}組</div></div></div>`;
   const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
     <button class="btn sm ghost" data-a="solve">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
-    <p class="ask">把整篇信息分段落：按住 ⠿ 把大點拖進下面的框，再在框的左側寫下這一組的鑰字。</p>
+    <p class="ask">把整篇信息分段落：點大點下面的數字，放進下面對應的框（再點一次拿出來；電腦也可以按住 ⠿ 拖）。再在框的左側寫下這一組的鑰字。</p>
     <div class="pool" data-drop="">${mj.length ? rows(null) || '<p class="mut small">大點都分好了。</p>' : '<p class="empty">本週綱目還沒抓到。</p>'}</div>
     ${Array.from({ length: boxCount(m) }, (_, b) => `<section class="grp" data-c="${b % 6}">
       <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea></div>
-      <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">把大點拖到這裡</p>'}</div></section>`).join('')}
+      <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">還沒有大點</p>'}</div></section>`).join('')}
     <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="write">下一步</button></div>
   </div>`;
@@ -589,6 +590,7 @@ $('app').addEventListener('click', async e => {
   if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
   // 鍵盤操作：把大點依序移到下一個框，最後回到上方
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
+  if (d.to !== undefined) { const [i, b] = d.to.split(':').map(Number); return place(m, i, placed(m).get(i) === b ? null : b); }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
