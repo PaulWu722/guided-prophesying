@@ -337,7 +337,7 @@ function place(m, i, box) {
 function renderGroup() {
   const m = curMsg(), mj = majors(m), at = placed(m);
   $('curTitle').textContent = '';
-  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="pick">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
+  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p><div class="togrp">放進第${Array.from({ length: boxCount(m) }, (_, b) =>
     `<button type="button" data-c="${b % 6}" data-to="${i}:${b}" aria-pressed="${at.get(i) === b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}組</div></div></div>`;
   const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
