@@ -369,7 +369,7 @@ const boxCount = m => Number(m.ans.o3n) || 3;
 function rangeText(ns, idx) {
   const runs = [];
   idx.forEach((v, j) => { const r = runs[runs.length - 1]; if (r && v === r.b + 1) { r.b = v; r.e = ns[j]; } else runs.push({ a: v, b: v, s: ns[j], e: ns[j] }); });
-  return runs.map(r => r.a === r.b ? '第' + r.s : '第' + r.s + '到第' + r.e).join('、') + '大點';
+  return runs.map(r => r.a === r.b ? '第' + r.s + '大點' : '第' + r.s + '大點到第' + r.e + '大點').join('、');
 }
 function summarize(m) {
   const mj = majors(m), at = placed(m);
@@ -379,11 +379,12 @@ function summarize(m) {
     const v = (m.ans['o3j' + b] || '').trim();
     return { idx, k, v };
   }).filter(g => g.idx.length).sort((x, y) => x.idx[0] - y.idx[0]);
-  const many = groups.length >= 3;
-  m.ans.o3s = groups.map((g, j) => {
-    const lead = j === 0 ? '' : many && j === groups.length - 1 ? '最後' : '再來';
-    return lead + rangeText(g.idx.map(i => mj[i].n), g.idx) + '為第' + PARTNUM[j] + '組' + (g.k ? '，說到「' + g.k + '」' : '') + (g.v ? '，關鍵經文是' + g.v : '');
-  }).join('；') + (groups.length ? '。' : '');
+  // 例：本篇分成共三組，第壹大點到第叁大點為第一組，說到「…」；第二組是第肆大點到第伍大點，鑰字是「…」……
+  m.ans.o3s = groups.length ? '本篇分成共' + (groups.length === 2 ? '兩' : PARTNUM[groups.length - 1]) + '組，' + groups.map((g, j) => {
+    const r = rangeText(g.idx.map(i => mj[i].n), g.idx), v = g.v ? '，關鍵經文是' + g.v : '';
+    return j === 0 ? r + '為第一組' + (g.k ? '，說到「' + g.k + '」' : '') + v
+                   : '第' + PARTNUM[j] + '組是' + r + (g.k ? '，鑰字是「' + g.k + '」' : '') + v;
+  }).join('；') + '。' : '';
 }
 function place(m, i, box) {
   const at = placed(m); if (box === null) at.delete(i); else at.set(i, box);
@@ -592,16 +593,26 @@ function renderWork() {
 }
 
 /* ---------- 完整稿 ---------- */
+// 開頭的話的稿：本篇的篇題是：…／白話篇題／分組說明／每個大點的順講，依序接下去
+function openingText(m) {
+  const A = k => (m.ans[k] || '').trim(), out = [];
+  if (m.title) out.push('本篇的篇題是：' + m.title);
+  if (A('o1p')) out.push(A('o1p'));
+  if (A('o3s')) out.push(A('o3s'));
+  majors(m).forEach((x, i) => { if (A('o3v' + i)) out.push(x.n + '、' + A('o3v' + i)); });
+  return out.join('\n');
+}
 function sections(m) {
-  const s = m.src, A = k => (m.ans[k] || '').trim();
-  return PARTS.map((p, pi) => ({
-    title: PARTNUM[pi] + '、' + p.name + (pi === 1 && m.day ? '（取材：週' + m.day + '）' : ''),
-    subs: p.steps.map((st, si) => ({
-      title: '（' + PARTNUM[si] + '）' + st.t,
-      multi: stepFields(st, m).length > 1,
-      items: stepFields(st, m).map(f => ({ label: f[1], text: A(f[0]) })).filter(x => x.text)
-    }))
-  }));
+  const A = k => (m.ans[k] || '').trim();
+  return PARTS.map((p, pi) => {
+    const subs = p.steps.map((st, si) => {
+      const fs = stepFields(st, m).filter(f => f[3] !== 'hide');
+      return { title: '（' + PARTNUM[si] + '）' + st.t, multi: fs.length > 1,
+        items: fs.map(f => ({ label: f[1], text: A(f[0]) })).filter(x => x.text) };
+    });
+    if (pi === 0) subs.unshift({ title: '', multi: false, items: [{ label: '', text: openingText(m) }] });
+    return { title: PARTNUM[pi] + '、' + p.name + (pi === 1 && m.day ? '（取材：週' + m.day + '）' : ''), subs };
+  });
 }
 function textOf(m, only) {
   const out = [];
@@ -609,7 +620,7 @@ function textOf(m, only) {
   sections(m).forEach((sec, i) => {
     if (only !== undefined && only !== i) return;
     out.push(sec.title);
-    sec.subs.forEach(sb => { if (!sb.items.length) return; out.push(sb.title); sb.items.forEach(it => out.push(sb.multi ? it.label + '：' + it.text : it.text)); out.push(''); });
+    sec.subs.forEach(sb => { if (!sb.items.length) return; if (sb.title) out.push(sb.title); sb.items.forEach(it => out.push(sb.multi ? it.label + '：' + it.text : it.text)); out.push(''); });
     out.push('');
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -624,7 +635,7 @@ function renderFinal() {
       ${dl ? '<button class="btn" data-a="dl">下載文字檔</button>' : ''}
       <button class="btn ghost" data-a="back">回去繼續寫</button></div>
     <div class="doc">${sections(m).map((sec, i) => `<h3>${esc(sec.title)}<button class="btn sm ghost" data-copy="${i}">複製這段</button></h3>
-      ${sec.subs.map(sb => `<div class="sub">${esc(sb.title)}</div>${sb.items.length ? sb.items.map(it => `<p class="tx">${sb.multi ? `<b>${esc(it.label)}：</b>` : ''}${esc(it.text)}</p>`).join('') : '<p class="tx no">還沒寫</p>'}`).join('')}`).join('')}</div>
+      ${sec.subs.filter(sb => sb.title || sb.items.length).map(sb => `${sb.title ? `<div class="sub">${esc(sb.title)}</div>` : ''}${sb.items.length ? sb.items.map(it => `<p class="tx">${sb.multi ? `<b>${esc(it.label)}：</b>` : ''}${esc(it.text)}</p>`).join('') : '<p class="tx no">還沒寫</p>'}`).join('')}`).join('')}</div>
   </div>`;
 }
 
