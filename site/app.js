@@ -319,68 +319,59 @@ function renderSolve() {
   </div>`;
 }
 /* ---------- 開頭的話：分段落 ---------- */
-// 分組存成「起-迄」大點序號；每組鑰字存在 o3k＋起號
-const groups = m => (m.ans.o3g || '').split(',').filter(Boolean).map(x => x.split('-').map(Number));
+// o3p 存「大點序號:框序號」；鑰字存在 o3k＋框序號；o3n 是框數
+const placed = m => new Map((m.ans.o3p || '').split(',').filter(Boolean).map(x => x.split(':').map(Number)));
+const boxCount = m => Number(m.ans.o3n) || 3;
 function summarize(m) {
-  const mj = majors(m);
-  m.ans.o3s = groups(m).map(([a, b]) => `${mj[a]?.n}${b > a ? '～' + mj[b]?.n : ''}：${m.ans['o3k' + a] || ''}`).join('\n');
+  const mj = majors(m), at = placed(m);
+  m.ans.o3s = Array.from({ length: boxCount(m) }, (_, b) => {
+    const ns = mj.map((x, i) => at.get(i) === b ? x.n : '').filter(Boolean).join('、'), k = m.ans['o3k' + b] || '';
+    return ns || k ? `${ns}：${k}` : '';
+  }).filter(Boolean).join('\n');
 }
-function setGroups(m, gs) {
-  m.ans.o3g = gs.sort((x, y) => x[0] - y[0]).map(g => g.join('-')).join(',');
+function place(m, i, box) {
+  const at = placed(m); if (box === null) at.delete(i); else at.set(i, box);
+  m.ans.o3p = [...at].map(x => x.join(':')).join(',');
   summarize(m); saveMsg(m); render();
 }
-function group(m, from, to) {
-  let a = Math.min(from, to), b = Math.max(from, to);
-  const gs = groups(m), over = gs.filter(([x, y]) => y >= a && x <= b);
-  over.forEach(([x, y]) => { a = Math.min(a, x); b = Math.max(b, y); });
-  const words = over.map(([x]) => m.ans['o3k' + x]).filter(Boolean);
-  over.forEach(([x]) => delete m.ans['o3k' + x]);
-  if (words.length) m.ans['o3k' + a] = words.join('、');
-  setGroups(m, gs.filter(g => !over.includes(g)).concat([[a, b]]));
-}
-function ungroup(m, a) { delete m.ans['o3k' + a]; setGroups(m, groups(m).filter(g => g[0] !== a)); }
 function renderGroup() {
-  const m = curMsg(), mj = majors(m), gs = groups(m);
+  const m = curMsg(), mj = majors(m), at = placed(m);
   $('curTitle').textContent = '';
-  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動分組：${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><p>${esc(mj[i].text)}</p></div>`;
-  let h = '';
-  for (let i = 0; i < mj.length; i++) {
-    const n = gs.findIndex(([a]) => a === i);
-    if (n < 0) { h += row(i); continue; }
-    const [a, b] = gs[n];
-    h += `<section class="grp" data-c="${n % 6}"><div class="row between"><b>第${n + 1}組</b><button type="button" class="btn sm ghost" data-ungroup="${a}">拆開</button></div>`;
-    for (; i <= b && i < mj.length; i++) h += row(i);
-    i--;
-    h += `<label for="f_o3k${a}">這一組的鑰字</label><input type="text" id="f_o3k${a}" data-f="o3k${a}" value="${esc(m.ans['o3k' + a] || '')}"></section>`;
-  }
+  const row = i => `<div class="pt" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><p>${esc(mj[i].text)}</p></div>`;
+  const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
     <button class="btn sm ghost" data-a="solve">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
-    <p class="ask">把整篇信息分段落：按住左邊的 ⠿ 拖到另一個大點，放開就分成同一組。再寫下每一組的鑰字。</p>
-    ${h || '<p class="empty">本週綱目還沒抓到。</p>'}
+    <p class="ask">把整篇信息分段落：按住 ⠿ 把大點拖進下面的框，再在框的左側寫下這一組的鑰字。</p>
+    <div class="pool" data-drop="">${mj.length ? rows(null) || '<p class="mut small">大點都分好了。</p>' : '<p class="empty">本週綱目還沒抓到。</p>'}</div>
+    ${Array.from({ length: boxCount(m) }, (_, b) => `<section class="grp" data-c="${b % 6}">
+      <div class="key"><label for="f_o3k${b}">第${b + 1}組鑰字</label><textarea id="f_o3k${b}" data-f="o3k${b}" rows="3">${esc(m.ans['o3k' + b] || '')}</textarea></div>
+      <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">把大點拖到這裡</p>'}</div></section>`).join('')}
+    <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="write">下一步</button></div>
   </div>`;
 }
-let grip = null;
-const ptAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-pt]');
-const gripShow = () => document.querySelectorAll('[data-pt]').forEach(el => {
-  const i = +el.dataset.pt;
-  el.classList.toggle('sel', !!grip && i >= Math.min(grip.from, grip.to) && i <= Math.max(grip.from, grip.to));
-});
+let grip = null; // 正在拖的大點序號
+const dropAt = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.grp, .pool');
+const boxOf = el => { const v = (el.matches('.grp') ? el.querySelector('.drop') : el).dataset.drop; return v === '' ? null : +v; };
+const gripShow = over => {
+  document.querySelectorAll('[data-pt]').forEach(el => el.classList.toggle('sel', +el.dataset.pt === grip));
+  document.querySelectorAll('.grp, .pool').forEach(el => el.classList.toggle('over', el === over));
+};
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('[data-grip]'); if (!el) return;
-  e.preventDefault(); grip = { from: +el.dataset.grip, to: +el.dataset.grip }; gripShow();
+  e.preventDefault(); grip = +el.dataset.grip; gripShow();
 });
 document.addEventListener('pointermove', e => {
-  if (!grip) return;
+  if (grip === null) return;
   // 拖到畫面邊緣時自動捲動
   if (e.clientY > innerHeight - 60) scrollBy(0, 14); else if (e.clientY < 90) scrollBy(0, -14);
-  const el = ptAt(e); if (el) { grip.to = +el.dataset.pt; gripShow(); }
+  gripShow(dropAt(e));
 });
-document.addEventListener('pointerup', () => {
-  if (!grip) return;
-  const { from, to } = grip; grip = null; gripShow();
-  if (from !== to) group(curMsg(), from, to);
+document.addEventListener('pointerup', e => {
+  if (grip === null) return;
+  const i = grip, to = dropAt(e); grip = null; gripShow();
+  if (to) place(curMsg(), i, boxOf(to));
 });
 document.addEventListener('pointercancel', () => { grip = null; gripShow(); });
 /* ---------- 開頭的話：本週綱目頁 ---------- */
@@ -596,9 +587,8 @@ $('app').addEventListener('click', async e => {
   if (d.part !== undefined) { part = +d.part; return go('weeks'); }
   if (d.week) return openWeek(+d.week);
   if (d.ch !== undefined) { if (!e.detail) paint(m, +d.ch, +d.ch); return; }
-  if (d.ungroup !== undefined) return ungroup(m, +d.ungroup);
-  // 鍵盤操作：和上一個大點併成一組
-  if (d.grip !== undefined) { if (!e.detail && +d.grip > 0) group(m, +d.grip - 1, +d.grip); return; }
+  // 鍵盤操作：把大點依序移到下一個框，最後回到上方
+  if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
   if (d.step !== undefined) return go('work', cur, +d.step);
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
@@ -610,6 +600,7 @@ $('app').addEventListener('click', async e => {
     case 'read': return go('read');
     case 'solve': return go('solve');
     case 'group': return go('group');
+    case 'addbox': m.ans.o3n = String(boxCount(m) + 1); saveMsg(m); render(); return;
     case 'outline': return go('outline');
     case 'write': return go('work', cur, 0);
     case 'reimport': return importDlg(cur);
