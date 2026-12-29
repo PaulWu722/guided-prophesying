@@ -192,10 +192,13 @@ function importDlg(targetKey) {
 function doImport(targetKey) {
   const p = SY.parse($('pasteBox').value);
   const m = msgs[targetKey];
+  // 只貼某一部分時，保留先前貼過的其他內容
+  if (!p.outline.length) p.outline = m.src.outline || [];
+  p.days = { ...m.src.days, ...p.days }; p.reading = p.reading || m.src.reading;
   m.src = p; if (!p.title) p.title = m.title;
   m.title = p.title; m.week = p.week || m.week; m.series = p.series || m.series;
   saveMsg(m); closeDlg(); toast('已載入');
-  go('work', m.key, step);
+  go(view === 'outline' ? 'outline' : 'work', m.key, step);
 }
 function delDlg(k) {
   const m = msgs[k];
@@ -236,7 +239,23 @@ function openWeek(n) {
   const w = WEEKS.find(x => x.n === n), k = weekKey(w);
   if (!msgs[k]) msgs[k] = { key: k, wk: n, title: w.title, week: w.week, series: SERIES, ans: {}, day: '', step: 0, created: Date.now(),
     src: { series: SERIES, week: w.week, title: w.title, reading: w.reading, outline: [], days: {} } };
+  if (part === 0) return go('outline', k);
   go('work', k, STEPS.findIndex(x => x.pi === part));
+}
+/* ---------- 開頭的話：本週綱目頁 ---------- */
+function renderOutline() {
+  const m = curMsg(), w = WEEKS.find(x => weekKey(x) === m.key), has = (m.src.outline || []).length;
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="weeks">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
+    ${has ? olHtml(m.src.outline) : `<p class="mut">打開部落格的本週綱目，全選複製後貼到這裡。貼上的內容只存在這台裝置。</p>
+    <div class="row">${w && w.posts[0] ? `<a class="btn" href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">打開本週綱目</a>` : ''}
+    <button class="btn pri" data-a="reimport">貼上本週綱目</button></div>`}
+    <div class="row" style="margin-top:24px"><button class="btn pri" data-a="write">開始寫開頭的話</button>
+    ${has ? '<button class="btn ghost sm" data-a="reimport">更新內容</button>' : ''}</div>
+  </div>`;
 }
 function renderWeeks() {
   $('curTitle').textContent = '';
@@ -397,7 +416,7 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : renderHome();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
@@ -436,6 +455,8 @@ $('app').addEventListener('click', async e => {
   if (d.copy !== undefined) return copy(textOf(m, +d.copy));
   switch (d.a) {
     case 'home': return go('home');
+    case 'weeks': return go('weeks');
+    case 'write': return go('work', cur, 0);
     case 'reimport': return importDlg(cur);
     case 'open': return go('work', d.k, msgs[d.k].step || 0);
     case 'final': return go('final', d.k || cur);

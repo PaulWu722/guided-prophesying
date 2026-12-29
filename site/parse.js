@@ -5,11 +5,11 @@
   const reWeekOnly = /^第([一二三四五六七八九十]+)週\s*$/;
   const reWeek = /^第([一二三四五六七八九十]+)週[、，,：:\s　]+(?!週[一二三四五六])(.+)$/;
   const reRead = /^讀\s*經\s*[：:]\s*(.+)$/;
-  const reMark = /^[【\[]\s*週([一二三四五六])\s*[】\]]\s*(.*)$/;
-  const reL1 = /^([壹貳叁參肆伍陸柒捌玖拾]+)\s*[、，,.．]\s*(.*)$/;
-  const reL2 = /^([一二三四五六七八九十]+)\s*、\s*(.*)$/;
-  const reL3 = /^(\d+|[０-９]+)\s*[.．、]\s*(.*)$/;
-  const reL4 = /^([a-zａ-ｚ])\s*[.．、]\s*(.*)$/;
+  const reMark = /^(?:[【\[]\s*週([一二三四五六])\s*[】\]]|週[\s　]+([一二三四五六])$)\s*(.*)$/;
+  const reL1 = /^([壹貳叁參肆伍陸柒捌玖拾]+)(?:\s*[、，,.．]|[\s　])[\s　]*(.*)$/;
+  const reL2 = /^([一二三四五六七八九十]+)(?:\s*、|[\s　])[\s　]*(.*)$/;
+  const reL3 = /^(\d+|[０-９]+)(?:\s*[.．、]|[\s　])[\s　]*(.*)$/;
+  const reL4 = /^([a-zａ-ｚ])(?:\s*[.．、]|[\s　])[\s　]*(.*)$/;
   const reVerse = /^([\u4e00-\u9fff]{1,4}?[一二三四五六七八九十百○〇]*[\d０-９][\d０-９～~\-－、，,上下a-c]*)[\s　]*([『「].*)$/;
   const reRef = /-{1,2}\s*參讀[：:]\s*(.*)$/;
 
@@ -25,7 +25,12 @@
     for (let i = 0; i < L.length; i++) {
       const s = L[i];
       if (reDayHead.test(s)) continue;
-      let m = s.match(reWeek);
+      let m = s.match(/^第([一二三四五六七八九十]+)週\s*[•·‧]\s*綱目$/);
+      if (m) {
+        let j = i + 1; while (j < L.length && !L[j]) j++;
+        out.week = '第' + m[1] + '週'; out.title = L[j] || ''; wi = j; break;
+      }
+      m = s.match(reWeek);
       if (m) { out.week = '第' + m[1] + '週'; out.title = m[2].trim(); wi = i; break; }
       m = s.match(reWeekOnly);
       if (m) {
@@ -51,10 +56,10 @@
     for (; i < L.length; i++) {
       const s = L[i];
       if (!s) continue;
-      if (reDayHead.test(s)) break;
+      if (reDayHead.test(s) || /^Week /.test(s)) break;
       let m = s.match(reMark);
-      if (m) { day = m[1]; last = null; if (!m[2]) continue; }
-      const t = m ? m[2] : s;
+      if (m) { day = m[1] || m[2]; last = null; if (!m[3]) continue; }
+      const t = m ? m[3] : s;
       let it = null;
       if ((m = t.match(reL1))) it = { lv: 1, n: m[1], text: m[2] };
       else if ((m = t.match(reL2))) it = { lv: 2, n: m[1], text: m[2] };
