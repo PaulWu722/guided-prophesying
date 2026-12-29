@@ -13,6 +13,7 @@ const PARTNUM = '一二三四五六七八九十';
 const PARTS = [
   { id: 'open', name: '開頭的話', note: '鳥瞰', steps: [
     { id: 'o1', t: '篇題（解題）', ref: 'title', fields: [
+      ['o1p', '白話篇題', '用三句話把篇題用白話的方式講過一遍。'],
       ['o1a', '項目', '這篇篇題講的是什麼？用一句話說出主題的項目。'],
       ['o1b', '屬性', '這個項目有什麼特點、對比或層次？'],
       ['o1c', '負擔', '這篇信息盼望我們看見什麼、經歷什麼？'],
@@ -252,6 +253,18 @@ function renderRead() {
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${olHtml((m.src.outline || []).filter(x => x.lv === 1).map(x => ({ ...x, day: '' })))}
     <p class="pray">請用禱告的靈把篇題和大點導讀享受一遍。</p>
+    <div class="row"><button class="btn pri" data-a="solve">下一步</button></div>
+  </div>`;
+}
+/* ---------- 開頭的話：解篇題 ---------- */
+function renderSolve() {
+  const m = curMsg();
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="read">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    <div class="fld"><label for="f_o1p">現在，請你用三句話把篇題用白話的方式講過一遍。</label>
+      <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row"><button class="btn pri" data-a="write">下一步</button></div>
   </div>`;
 }
@@ -434,7 +447,7 @@ function renderFinal() {
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : renderHome();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
 let saveT = 0;
@@ -475,6 +488,7 @@ $('app').addEventListener('click', async e => {
     case 'home': return go('home');
     case 'weeks': return go('weeks');
     case 'read': return go('read');
+    case 'solve': return go('solve');
     case 'outline': return go('outline');
     case 'write': return go('work', cur, 0);
     case 'reimport': return importDlg(cur);
