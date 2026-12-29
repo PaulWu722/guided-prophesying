@@ -11,7 +11,8 @@ jobs:
     environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
     steps:
       - uses: actions/checkout@v4
-      - run: node test_parse.js && python3 test_update.py && python3 update.py
+      - run: node test_parse.js && python3 test_update.py
+      - run: python3 update.py || echo '::warning::讀不到部落格，沿用上次的 weeks.json'
         env: { SUPABASE_SERVICE_KEY: '${{ secrets.SUPABASE_SERVICE_KEY }}' }
       - run: |
           git diff --quiet site/weeks.json && exit 0
