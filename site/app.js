@@ -323,12 +323,25 @@ function renderSolve() {
 // o3p 存「大點序號:框序號」；鑰字存在 o3k＋框序號；o3n 是框數
 const placed = m => new Map((m.ans.o3p || '').split(',').filter(Boolean).map(x => x.split(':').map(Number)));
 const boxCount = m => Number(m.ans.o3n) || 3;
+// 分好組、寫好鑰字後，產生一段話存進 o3s，最後在完整稿一起顯示
+// 例：第壹到第參大點為第一組，說到「…」；再來第肆到第陸大點為第二組，說到「…」。
+function rangeText(ns, idx) {
+  const runs = [];
+  idx.forEach((v, j) => { const r = runs[runs.length - 1]; if (r && v === r.b + 1) { r.b = v; r.e = ns[j]; } else runs.push({ a: v, b: v, s: ns[j], e: ns[j] }); });
+  return runs.map(r => r.a === r.b ? '第' + r.s : '第' + r.s + '到第' + r.e).join('、') + '大點';
+}
 function summarize(m) {
   const mj = majors(m), at = placed(m);
-  m.ans.o3s = Array.from({ length: boxCount(m) }, (_, b) => {
-    const ns = mj.map((x, i) => at.get(i) === b ? x.n : '').filter(Boolean).join('、'), k = m.ans['o3k' + b] || '';
-    return ns || k ? `${ns}：${k}` : '';
-  }).filter(Boolean).join('\n');
+  const groups = Array.from({ length: boxCount(m) }, (_, b) => {
+    const idx = mj.map((_, i) => i).filter(i => at.get(i) === b);
+    const k = (m.ans['o3k' + b] || '').trim().replace(/\s*\n\s*/g, '、');
+    return { idx, k };
+  }).filter(g => g.idx.length).sort((x, y) => x.idx[0] - y.idx[0]);
+  const many = groups.length >= 3;
+  m.ans.o3s = groups.map((g, j) => {
+    const lead = j === 0 ? '' : many && j === groups.length - 1 ? '最後' : '再來';
+    return lead + rangeText(g.idx.map(i => mj[i].n), g.idx) + '為第' + PARTNUM[j] + '組' + (g.k ? '，說到「' + g.k + '」' : '');
+  }).join('；') + (groups.length ? '。' : '');
 }
 function place(m, i, box) {
   const at = placed(m); if (box === null) at.delete(i); else at.set(i, box);
