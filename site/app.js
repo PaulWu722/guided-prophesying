@@ -443,16 +443,6 @@ function renderGroup() {
     </div>
   </div>`;
 }
-// 框捲進畫面後，橫條上對應的數字就收起來
-function updateBar() {
-  const bar = document.querySelector('.bar2'); if (!bar) return;
-  const edge = innerHeight - bar.offsetHeight - 40;
-  document.querySelectorAll('.grp').forEach((g, b) => {
-    const n = bar.querySelector(`[data-w="${b}"]`); if (n) n.hidden = g.getBoundingClientRect().top < edge;
-  });
-}
-addEventListener('scroll', updateBar, { passive: true });
-addEventListener('resize', updateBar);
 let sel = null, from = [0, 0]; // 點選中的大點、拖動起點
 function assign(m, i, box) { sel = null; place(m, i, box); }
 function pick(i) { sel = sel === i ? null : i; render(); }
@@ -716,7 +706,6 @@ function fitDraft() { const t = $('draft'); if (!t) return; const y = scrollY; t
 function render() {
   const app = $('app');
   app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
-  if (view === 'group') updateBar();
   if (view === 'final') fitDraft();
   tick();
   fabUpdate();
