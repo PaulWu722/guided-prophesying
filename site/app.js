@@ -119,9 +119,18 @@ async function connectDb() {
 /* ---------- 工具 ---------- */
 function hash(s) { let h = 5381; for (const c of s) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return 'm' + h.toString(36); }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
+// 有些瀏覽器（內嵌、LINE）不給用 clipboard API，改用舊的 execCommand
+function oldCopy(t) {
+  const b = Object.assign(document.createElement('textarea'), { value: t, readOnly: true });
+  b.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(b); b.focus({ preventScroll: true }); b.select(); b.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  b.remove(); return ok;
+}
 async function copy(t) {
   try { await navigator.clipboard.writeText(t); toast('已複製'); }
-  catch (e) { dialog('請手動複製', `<textarea readonly id="cpBox">${esc(t)}</textarea>`, [['關閉', 'btn', closeDlg]]); const b = $('cpBox'); b.focus(); b.select(); }
+  catch (e) {
+    if (oldCopy(t)) return toast('已複製'); dialog('請手動複製', `<textarea readonly id="cpBox">${esc(t)}</textarea>`, [['關閉', 'btn', closeDlg]]); const b = $('cpBox'); b.focus(); b.select(); }
 }
 const majors = m => (m.src.outline || []).filter(x => x.lv === 1);
 function stepFields(st, m) {
