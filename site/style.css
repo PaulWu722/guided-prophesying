@@ -182,3 +182,4 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .bar2 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:66px}
 .bar2 .chips i{font:700 11px/1 "Noto Serif TC",serif;font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;background:var(--card)}
 .dock{position:sticky;bottom:0;margin-top:24px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bg);justify-content:center}
+.pray.go{display:flex;align-items:center;gap:12px;margin:0}.pray.go span{flex:1}.pray.go .btn{flex:none}

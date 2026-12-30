@@ -228,7 +228,7 @@ function openWeek(n) {
   if (part === 1) return go('pday', k);
   go('work', k, STEPS.findIndex(x => x.pi === part));
 }
-/* ---------- 週間申言稿：先選一天、導讀當天晨興聖言 ---------- */
+/* ---------- 週間申言稿：先選一天、禱讀當天晨興聖言 ---------- */
 function renderPday() {
   const m = curMsg();
   $('curTitle').textContent = '';
@@ -253,7 +253,7 @@ function renderPread() {
     ${dd && dd.body.length ? `<section class="wbox"><h3>晨興餧養</h3>${dd.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${dd && dd.ministry.length ? `<section class="wbox"><h3>信息選讀</h3>${dd.ministry.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${post ? `<p><a href="${SITE}/${post}" target="_blank" rel="noopener">到部落格讀週${d}的晨興聖言全文</a></p>` : ''}
-    <p class="pray">請用禱告的靈把這天的晨興聖言導讀一遍。</p>
+    <p class="pray">請用禱告的靈把這天的晨興聖言禱讀一遍。</p>
     <div class="row"><button class="btn pri" data-a="ptopic">下一步：選主題</button></div>
   </div>`;
 }
@@ -265,8 +265,7 @@ function renderRead() {
     <button class="btn sm ghost" data-a="outline">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${olHtml((m.src.outline || []).filter(x => x.lv === 1).map(x => ({ ...x, day: '' })))}
-    <p class="pray">請用禱告的靈把篇題和大點導讀享受一遍。</p>
-    <div class="row"><button class="btn pri" data-a="solve">下一步</button></div>
+    <div class="dock"><div class="pray go"><span>請用禱告的靈把篇題和大點禱讀享受一遍。</span><button class="btn pri" data-a="solve">下一步</button></div></div>
   </div>`;
 }
 /* ---------- 開頭的話：解篇題 ---------- */
