@@ -197,3 +197,6 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .bar2 button.next{min-width:0;padding:0 16px;background:var(--brand);color:#fff;border-color:var(--brand)}
 .final:has(.bar2){padding-bottom:170px}
 @media(max-width:600px){.bar2 .small{max-width:none;width:100%;text-align:center}}
+/* 短頁面也貼在畫面最下端 */
+.dock{position:fixed;inset-inline:0;bottom:0;z-index:6;margin:0;padding-inline:max(16px,calc((100% - 788px)/2))}
+.final:has(.dock){padding-bottom:140px}
