@@ -382,6 +382,20 @@ function renderSolve() {
     <p class="circle">${markable(m, 't', m.title)}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題裡的關鍵字用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
+    <div class="row dock"><button class="btn pri" data-a="verse">下一步</button></div>
+  </div>`;
+}
+/* ---------- 開頭的話：選支持主題的經文 ---------- */
+function renderVerse() {
+  const m = curMsg(), list = WEEKS.find(x => weekKey(x) === m.key)?.verses || [], sel = m.ans.o1v || '';
+  $('curTitle').textContent = '';
+  return `<div class="final">
+    <button class="btn sm ghost" data-a="solve">‹ 返回</button>
+    <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
+    <p class="ask">請根據下列經文，選出一處，作為支持本篇主題的經文。</p>
+    ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
+    <div class="vlist">${list.map((v, i) => `<button type="button" data-v="${i}" aria-pressed="${sel.startsWith(v.r + '「')}"><b>${esc(v.r)}</b> ${esc(v.t)}</button>`).join('') || '<p class="empty">本週經文還沒抓到。</p>'}</div>
+    ${list.length ? '<p class="small mut">經文：恢復本（台灣福音書房），取自信望愛聖經網站。</p>' : ''}
     <div class="row dock"><button class="btn pri" data-a="group">下一步</button></div>
   </div>`;
 }
@@ -422,7 +436,7 @@ function renderGroup() {
   const row = i => `<div class="pt${sel === i ? ' sel' : ''}" data-pt="${i}"><button type="button" class="grip" data-grip="${i}" aria-label="拖動大點${esc(mj[i].n)}">⠿<br>${esc(mj[i].n)}</button><div><p>${esc(mj[i].text)}</p></div></div>`;
   const rows = box => mj.map((_, i) => (at.has(i) ? at.get(i) : null) === box ? row(i) : '').join('');
   return `<div class="final">
-    <button class="btn sm ghost" data-a="solve">‹ 返回</button>
+    <button class="btn sm ghost" data-a="verse">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     <p class="ask">把整篇信息分段落：先點一個大點，再點下方橫條的數字或點框，就分進那一組（也可以按住 ⠿ 拖）。再在框的左側寫下這一組的鑰字。</p>
     <div class="pool" data-drop="">${mj.length ? rows(null) || '<p class="mut small">大點都分好了。</p>' : '<p class="empty">本週綱目還沒抓到。</p>'}</div>
@@ -658,6 +672,7 @@ function openingText(m) {
   const A = k => (m.ans[k] || '').trim(), out = [];
   if (m.title) out.push('本篇的篇題是：' + m.title);
   if (A('o1p')) out.push(A('o1p'));
+  if (A('o1v')) out.push('支持本篇主題的經文是' + A('o1v'));
   if (A('o3s')) out.push(A('o3s'));
   majors(m).forEach((x, i) => { if (A('o3v' + i)) out.push(x.n + '、' + A('o3v' + i)); });
   return out.join('\n');
@@ -706,7 +721,7 @@ function fitDraft() { const t = $('draft'); if (!t) return; const y = scrollY; t
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
-  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
+  app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'verse' ? renderVerse() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
   if (view === 'final') fitDraft();
   tick();
   fabUpdate();
@@ -754,6 +769,7 @@ $('app').addEventListener('click', async e => {
   if (d.grip !== undefined) { if (!e.detail) { const b = placed(m).get(+d.grip) ?? -1; place(m, +d.grip, b + 1 < boxCount(m) ? b + 1 : null); } return; }
   if (d.bar !== undefined) { if (sel === null) return toast('先點一個大點'); return assign(m, sel, d.bar === '' ? null : +d.bar); }
   if (d.step !== undefined) return go('work', cur, +d.step);
+  if (d.v !== undefined) { const v = WEEKS.find(x => weekKey(x) === m.key).verses[+d.v]; m.ans.o1v = v.r + '「' + v.t + '」'; saveMsg(m); el.parentNode.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.pday) { m.day = d.pday; saveMsg(m); return go('pread'); }
   if (d.day) { m.day = d.day; saveMsg(m); render(); return; }
   if (d.vref !== undefined) {
@@ -774,6 +790,7 @@ $('app').addEventListener('click', async e => {
     case 'read': return go('read');
     case 'solve': return go('solve');
     case 'group': return go('group');
+    case 'verse': return go('verse');
     case 'words': wp = 0; return go('words');
     case 'pday': return go('pday');
     case 'ptopic': return go('work', cur, STEPS.findIndex(x => x.id === 'p1'));

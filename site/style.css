@@ -213,3 +213,8 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 }
 #ghost{position:fixed;z-index:30;pointer-events:none;transform:translate(-50%,-120%);width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 26px/1 "Noto Serif TC",serif;box-shadow:0 6px 18px rgb(0 0 0/.35)}
 .pick3 button:disabled{opacity:.45;cursor:default}
+/* 選經文 */
+.vlist button{all:unset;display:block;box-sizing:border-box;width:100%;cursor:pointer;margin:8px 0;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);line-height:1.7}
+.vlist button b{color:var(--brand);margin-inline-end:6px}
+.vlist button[aria-pressed="true"]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,var(--bg));box-shadow:0 0 0 2px var(--acc)}
+.vlist button:focus-visible{outline:3px solid var(--acc)}

@@ -1,4 +1,6 @@
-from update import index, outline
+from update import index, outline, ranges
+assert ranges("歌一1～二7，約十四21、23，二一15～17") == [("歌",1,1,2,7),("約",14,21,14,21),("約",14,23,14,23),("約",21,15,21,17)]
+assert ranges("歌二8~三5，太三13~17，二一32，十六24")[2:] == [("太",21,32,21,32),("太",16,24,16,24)]
 a = lambda i, t: f'<a href="https://blog.udn.com/ymch130/{i}" >晨興聖言-{t}</a>'
 page = a(20, '新系列(W2-綱目)') + a(21, '新系列(W2-3)') + a(11, '新系列(W1-outline)') + a(5, '舊-系列(W9-6)')
 d = index(page, {'series': '新系列', 'weeks': [{'n': 3, 'title': 't', 'reading': '', 'posts': [None] * 7}]})

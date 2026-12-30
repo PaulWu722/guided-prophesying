@@ -1,5 +1,5 @@
 """每天抓部落格：只存週數、篇題、讀經章節與文章編號（不存內文），寫進 site/weeks.json。"""
-import html, json, os, pathlib, re, urllib.request
+import html, json, os, pathlib, re, urllib.parse, urllib.request
 
 BLOG = 'https://blog.udn.com'
 OUT = pathlib.Path(__file__).parent / 'site' / 'weeks.json'
@@ -45,12 +45,58 @@ def outline(page):
     end = next((k for k in range(r, len(lines)) if lines[k].startswith('Week ')), None)
     return title, lines[r][3:], '\n'.join(lines[start:end]) if end else ''
 
+FHL = 'https://bible.fhl.net/json/qb.php?'  # 信望愛聖經網站公開介面，恢復本
+ALIAS = {'約壹': '約一', '約貳': '約二', '約參': '約三', '約叁': '約三'}
+
+def num(s):
+    """章數：二一 -> 21，十四 -> 14。"""
+    d = '〇一二三四五六七八九'
+    if '十' not in s:
+        return int(''.join(str(d.index(c)) for c in s))
+    a, b = s.split('十')
+    return (d.index(a) if a else 1) * 10 + (d.index(b) if b else 0)
+
+def ranges(reading):
+    """'歌一1～二7，約十四21、23' -> [(書, 起章, 起節, 迄章, 迄節)]；沒寫書名或章就沿用前一個。"""
+    n, out, book, chap = '〇一二三四五六七八九十', [], '', 0
+    point = rf'([{n}]*)(\d+)'
+    for seg in re.split(r'[，,；;、]', reading):
+        m = re.fullmatch(rf'\s*([^\d{n}～~\s]*){point}(?:[上下])?(?:[～~]{point}(?:[上下])?)?\s*', seg)
+        if not m:
+            continue
+        b, c1, v1, c2, v2 = m.groups()
+        book = b or book
+        chap = num(c1) if c1 else chap
+        end = num(c2) if c2 else chap
+        out.append((book, chap, int(v1), end, int(v2 or v1)))
+        chap = end
+    return out
+
+def verses(reading):
+    n = lambda c: ('' if c < 20 else '〇一二三四五六七八九'[c // 10]) + ('十' if 10 <= c < 20 else '') + ('〇一二三四五六七八九'[c % 10] if c % 10 or c >= 20 else '')
+    out, cache = [], {}
+    for book, c1, v1, c2, v2 in ranges(reading):
+        for c in range(c1, c2 + 1):
+            if (book, c) not in cache:
+                q = urllib.parse.urlencode({'chineses': ALIAS.get(book, book), 'chap': c, 'version': 'recover', 'gb': 0})
+                req = urllib.request.Request(FHL + q, headers={'User-Agent': 'Mozilla/5.0'})
+                cache[book, c] = json.load(urllib.request.urlopen(req, timeout=30))['record']
+            out += [{'r': f"{book}{n(c)}{x['sec']}", 't': x['bible_text'].strip()} for x in cache[book, c]
+                    if (c > c1 or x['sec'] >= v1) and (c < c2 or x['sec'] <= v2)]
+    return out
+
 if __name__ == '__main__':
     old = json.loads(OUT.read_text('utf-8')) if OUT.exists() else {}
     data = index(get('/ymch130/article?f_UA=pc'), old)
     for w in data['weeks']:
         if not w.get('text') and w['posts'][0]:
             w['title'], w['reading'], w['text'] = outline(get(f"/mobile/ymch130/{w['posts'][0]}"))
+    for w in data['weeks']:
+        if w.get('reading') and not w.get('verses'):
+            try:
+                w['verses'] = verses(w['reading'])
+            except Exception as e:  # 經文抓不到不擋部署，明天再試
+                print('經文抓取失敗：', e)
     OUT.write_text(json.dumps(data, ensure_ascii=False, indent=1) + '\n', 'utf-8')
     print(data['series'], [w['n'] for w in data['weeks']])
     if os.environ.get('SUPABASE_SERVICE_KEY'):   # 沒設定密鑰時只更新 weeks.json
