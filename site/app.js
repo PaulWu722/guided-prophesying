@@ -475,7 +475,7 @@ function renderOutline() {
     ${has ? dayBoxes(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
       : `<p class="mut">本週綱目還沒抓到。</p>${w && w.posts[0] ? `<p><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">到部落格看本週綱目</a></p>` : ''}`}
     <div class="row" style="margin-top:24px"><button class="btn pri" data-a="read">開始寫開頭的話</button>
-    <button class="btn ghost sm" data-a="reimport">${has ? '更新內容' : '貼上本週綱目'}</button></div>
+    ${has ? '' : '<button class="btn ghost sm" data-a="reimport">貼上本週綱目</button>'}</div>
   </div>`;
 }
 function renderWeeks() {
@@ -630,7 +630,7 @@ function renderWork() {
       <div class="nav">
         <button class="btn" data-a="prev" ${step === 0 ? 'disabled' : ''}>上一步</button>
         <div class="row"><button class="btn ghost sm" data-a="big">${document.body.classList.contains('big') ? '一般字' : '大字'}</button>
-        <button class="btn ghost sm" data-a="reimport">${noSrc(m) ? '貼上信息內容' : '更新內容'}</button></div>
+        ${noSrc(m) ? '<button class="btn ghost sm" data-a="reimport">貼上信息內容</button>' : ''}</div>
         ${step < STEPS.length - 1 ? '<button class="btn pri" data-a="next">下一步</button>' : '<button class="btn pri" data-a="final">看完整稿</button>'}
       </div>
     </section>
