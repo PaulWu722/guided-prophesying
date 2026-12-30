@@ -253,8 +253,7 @@ function renderPread() {
     ${dd && dd.body.length ? `<section class="wbox"><h3>晨興餧養</h3>${dd.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${dd && dd.ministry.length ? `<section class="wbox"><h3>信息選讀</h3>${dd.ministry.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${post ? `<p><a href="${SITE}/${post}" target="_blank" rel="noopener">到部落格讀週${d}的晨興聖言全文</a></p>` : ''}
-    <p class="pray">請用禱告的靈把這天的晨興聖言禱讀一遍。</p>
-    <div class="row"><button class="btn pri" data-a="ptopic">下一步：選主題</button></div>
+    <div class="dock"><div class="pray go"><span>請用禱告的靈把這天的晨興聖言禱讀一遍。</span><button class="btn pri" data-a="ptopic">下一步：選主題</button></div></div>
   </div>`;
 }
 /* ---------- 開頭的話：篇題與大點 ---------- */
@@ -350,7 +349,7 @@ function renderWords() {
     ${bl.length ? `<p class="small mut">第 ${wp + 1} 個大點，共 ${bl.length} 個</p><section class="wbox">${h}</section>
     <div class="fld"><label for="f_o3v${wp}">根據你圈的關鍵詞，用三到四句話把這個大點和中點順順地講過一遍。</label>
       <textarea id="f_o3v${wp}" data-f="o3v${wp}" rows="5">${esc(m.ans['o3v' + wp] || '')}</textarea></div>` : '<p class="empty">本週綱目還沒抓到。</p>'}
-    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="wnext">${last ? '下一步' : '下一個大點'}</button></div>
+    <div class="row dock"><button class="btn pri" data-a="wnext">${last ? '下一步' : '下一個大點'}</button></div>
   </div>`;
 }
 
@@ -364,7 +363,7 @@ function renderSolve() {
     <p class="circle">${markable(m, 't', m.title)}</p>
     <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
-    <div class="row"><button class="btn pri" data-a="group">下一步</button></div>
+    <div class="row dock"><button class="btn pri" data-a="group">下一步</button></div>
   </div>`;
 }
 /* ---------- 開頭的話：分段落 ---------- */
@@ -413,7 +412,6 @@ function renderGroup() {
         <label for="f_o3j${b}">關鍵經文</label><input type="text" id="f_o3j${b}" data-f="o3j${b}" placeholder="例如：歌一2" value="${esc(m.ans['o3j' + b] || '')}"></div>
       <div class="drop" data-drop="${b}">${rows(b) || '<p class="hint">還沒有大點</p>'}</div></section>`).join('')}
     <button type="button" class="btn sm ghost" data-a="addbox">＋ 增加一組</button>
-    <div class="row" style="margin-top:20px"><button class="btn pri" data-a="words">下一步</button></div>
     <div class="bar2" role="toolbar" aria-label="分組">
       <span class="small">${sel === null ? '先點一個大點' : '大點' + esc(mj[sel]?.n) + ' 放進'}</span>
       <div class="nums">${Array.from({ length: boxCount(m) }, (_, b) => {
@@ -423,6 +421,7 @@ function renderGroup() {
       }).join('')}
       ${at.has(sel) ? '<button type="button" class="out" data-bar="">拿出</button>' : ''}</div>
       <button type="button" class="plus" data-a="addbox" aria-label="增加一組">＋</button>
+      <button type="button" class="btn pri next" data-a="words">下一步</button>
     </div>
   </div>`;
 }
@@ -483,7 +482,7 @@ function renderWeeks() {
   const others = Object.values(msgs).filter(m => !keys.includes(m.key)).sort((a, b) => (b.upd || 0) - (a.upd || 0));
   return `
   <button class="btn sm ghost" data-a="home">‹ 返回</button>
-  <h2 class="sec">請先選擇目標信息週數</h2>
+  <p class="ask">請先選擇目標信息週數</p>
   <p class="mut">${SERIES ? esc(SERIES) : '週數清單載入失敗，請重新整理。'}</p>
   <div class="pick3">${WEEKS.map(w => `<button type="button" data-week="${w.n}">${w.week}<small>${esc(w.title)}</small></button>`).join('')}</div>
   ${others.length ? `<h2 class="sec">之前寫的篇章</h2><div class="list">${others.map(m => `

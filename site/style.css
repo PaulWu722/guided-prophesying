@@ -183,3 +183,17 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 .bar2 .chips i{font:700 11px/1 "Noto Serif TC",serif;font-style:normal;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--k);color:var(--k);display:grid;place-items:center;background:var(--card)}
 .dock{position:sticky;bottom:0;margin-top:24px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--bg);justify-content:center}
 .pray.go{display:flex;align-items:center;gap:12px;margin:0}.pray.go span{flex:1}.pray.go .btn{flex:none}
+/* 篇題和「返回」同一行 */
+.final>.btn.ghost:first-child{float:left;margin:0 12px 6px 0}
+.final>.btn.ghost:first-child+h2.sec{margin:4px 0 14px;padding-right:60px}
+.final>h2.sec+*{clear:both}
+/* 引導文字：全部同一種樣式 */
+.ask,.pray,.fld>label:has(+textarea),.fld .q,.tips{background:color-mix(in srgb,var(--acc) 14%,var(--bg));border-left:5px solid var(--acc);border-radius:10px;padding:12px 14px;color:var(--ink);font:700 18px/1.6 "Noto Serif TC",serif;text-align:left}
+.ask,.fld>label:has(+textarea),.fld .q{margin:16px 0 10px}
+/* 下一步固定在下端 */
+.write .nav{position:fixed;inset-inline:0;bottom:0;z-index:6;background:var(--bg);margin:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.work{padding-bottom:110px}
+.bar2{flex-wrap:wrap}
+.bar2 button.next{min-width:0;padding:0 16px;background:var(--brand);color:#fff;border-color:var(--brand)}
+.final:has(.bar2){padding-bottom:170px}
+@media(max-width:600px){.bar2 .small{max-width:none;width:100%;text-align:center}}
