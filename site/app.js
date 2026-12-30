@@ -238,6 +238,15 @@ function renderPday() {
     <div class="pick3">${DN.split('').map(d => `<button type="button" data-pday="${d}"${m.day === d ? ' aria-pressed="true"' : ''}>週${d}</button>`).join('')}</div>
   </div>`;
 }
+// 禱讀滿 3 分鐘才開放下一步；同一篇同一天只算一次（重新整理會重來）
+const waits = {};
+function tick() {
+  const b = $('wait'); if (!b) return;
+  const left = Math.max(0, Math.ceil((b.dataset.end - Date.now()) / 1000));
+  b.disabled = left > 0;
+  b.textContent = left ? '禱讀中 ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '下一步：選主題';
+}
+setInterval(tick, 500);
 function renderPread() {
   const m = curMsg(), d = m.day, dd = (m.src.days || {})[d], w = WEEKS.find(x => weekKey(x) === m.key);
   const post = w && w.posts[DN.indexOf(d) + 1];
@@ -252,7 +261,7 @@ function renderPread() {
     ${dd && dd.body.length ? `<section class="wbox"><h3>晨興餧養</h3>${dd.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${dd && dd.ministry.length ? `<section class="wbox"><h3>信息選讀</h3>${dd.ministry.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${post ? `<p><a href="${SITE}/${post}" target="_blank" rel="noopener">到部落格讀週${d}的晨興聖言全文</a></p>` : ''}
-    <div class="dock"><div class="pray go"><span>請用禱告的靈把這天的晨興聖言禱讀一遍。</span><button class="btn pri" data-a="ptopic">下一步：選主題</button></div></div>
+    <div class="dock"><div class="pray go"><span>請用禱告的靈把這天的晨興聖言禱讀一遍。</span><button class="btn pri" id="wait" data-a="ptopic" data-end="${waits[m.key + d] ??= Date.now() + 180000}" disabled>下一步：選主題</button></div></div>
   </div>`;
 }
 /* ---------- 開頭的話：篇題與大點 ---------- */
@@ -692,6 +701,7 @@ function render() {
   app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
   if (view === 'group') updateBar();
   if (view === 'final') fitDraft();
+  tick();
   fabUpdate();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
