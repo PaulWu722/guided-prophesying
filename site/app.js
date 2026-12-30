@@ -533,7 +533,7 @@ function versesHtml(vs, withIns) {
   return vs.map(v => `<div class="scr">${withIns ? insBtn(v.ref + '　' + v.text) : ''}<span class="vref">${esc(v.ref)}</span>${esc(v.text)}</div>`).join('');
 }
 function needDay(m) {
-  return `<p class="empty">先選一天作申言主題：</p><div class="row">${DN.split('').map(d => `<button class="btn sm" data-day="${d}">週${d}</button>`).join('')}</div>`;
+  return `<p class="ask">先選一天作申言主題：</p><div class="row">${DN.split('').map(d => `<button class="btn sm" data-day="${d}">週${d}</button>`).join('')}</div>`;
 }
 const noSrc = m => !(m.src.outline || []).length && !Object.keys(m.src.days || {}).length;
 function refHtml(st, m) {
@@ -554,9 +554,9 @@ function refHtml(st, m) {
     case 'days': {
       // 先選一天，再列出那天綱目的大點、中點、小點，點一個作主題
       const btns = `<div class="row">${DN.split('').map(d => `<button class="btn sm ${m.day === d ? 'acc' : ''}" data-day="${d}">週${d}</button>`).join('')}</div>`;
-      if (!m.day) return '<p>先選一天：</p>' + btns;
+      if (!m.day) return '<p class="ask">先選一天：</p>' + btns;
       const items = (s.outline || []).map((x, i) => ({ x, i })).filter(o => o.x.day === m.day && o.x.lv <= 3);
-      return btns + `<p class="small mut" style="margin-top:12px">點一個點作為你的申言主題：</p>` + (items.length ? '<ul class="ol topics">' + items.map(({ x, i }) =>
+      return btns + `<p class="ask">點一個點作為你的申言主題：</p>` + (items.length ? '<ul class="ol topics">' + items.map(({ x, i }) =>
         `<li class="l${x.lv}"><button type="button" class="tp${String(i) === String(m.ans.p1pt) ? ' on' : ''}" data-topic="${i}"><span class="n">${esc(x.n)}${/\d|[a-z]/.test(x.n) ? '.' : '、'}</span>${esc(x.text)}</button></li>`).join('') + '</ul>'
         : '<p class="empty">這天沒有綱目內容。</p>');
     }
@@ -566,7 +566,7 @@ function refHtml(st, m) {
       if (m.ans.p1pt === undefined || m.ans.p1pt === '' || !pt) return '<p class="empty">先在「主題」那一步點一個綱目的點，這裡就會列出那一點的經文。</p>';
       const refs = refsAt(s.outline || [], +m.ans.p1pt), have = m.ans.p2a || '';
       return `<p class="small mut">你的主題：</p><p><span class="n">${esc(pt.n)}、</span>${esc(pt.text)}</p>
-        <p class="small mut">點經文加進右邊的「主要經文」：</p>
+        <p class="ask">點經文加進右邊的「主要經文」：</p>
         ${refs.length ? `<div class="row refchips">${refs.map(r => `<button type="button" class="btn sm${have.includes(r) ? ' acc' : ''}" data-vref="${esc(r)}">${esc(r)}</button>`).join('')}</div>` : '<p class="empty">這一點後面沒有附經文，可以從本篇讀經裡找。</p>'}
         ${s.reading ? `<p class="small" style="margin-top:12px"><b>本篇讀經：</b>${esc(s.reading)}</p>` : ''}`;
     }
