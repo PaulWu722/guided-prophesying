@@ -461,14 +461,21 @@ document.addEventListener('pointerdown', e => {
 document.addEventListener('pointermove', e => {
   if (grip === null) return;
   gripShow(dropAt(e));
+  // 拖的時候大點數字跟著滑鼠／手指
+  if (!ghost.isConnected) {
+    if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return;
+    ghost.textContent = majors(curMsg())[grip]?.n || ''; document.body.append(ghost);
+  }
+  ghost.style.left = e.clientX + 'px'; ghost.style.top = e.clientY + 'px';
 });
+const ghost = Object.assign(document.createElement('div'), { id: 'ghost' });
 document.addEventListener('pointerup', e => {
   if (grip === null) return;
-  const i = grip, to = dropAt(e); grip = null; gripShow();
+  const i = grip, to = dropAt(e); grip = null; ghost.remove(); gripShow();
   if (Math.hypot(e.clientX - from[0], e.clientY - from[1]) < 8) return pick(i); // 只是點一下
   if (to) assign(curMsg(), i, boxOf(to));
 });
-document.addEventListener('pointercancel', () => { grip = null; gripShow(); });
+document.addEventListener('pointercancel', () => { grip = null; ghost.remove(); gripShow(); });
 // 拖大點的時候畫面固定不動，放開後才能滑
 ['touchmove', 'wheel'].forEach(t => document.addEventListener(t, e => { if (grip !== null) e.preventDefault(); }, { passive: false }));
 /* ---------- 開頭的話：本週綱目頁 ---------- */
