@@ -689,7 +689,7 @@ function renderFinal() {
     <p class="ask">這是你的申言稿，可以直接修改，會自動儲存。</p>
     ${edit !== undefined && edit !== base ? `<p><button class="btn sm ghost" data-a="redo">${m.ans['fb' + part] !== base ? '步驟內容有更新，重新產生申言稿' : '恢復成步驟產生的內容'}</button></p>` : ''}
     <textarea id="draft" data-f="fd${part}" aria-label="申言稿">${esc(text)}</textarea>
-    <div class="printdoc">${esc(titleOf(m) + '\n\n' + text)}</div>
+    <div class="printdoc">${esc(text)}</div>
     <div class="row dock"><button class="btn pri" data-a="pdf">下載PDF</button><button class="btn" data-a="copyall">複製文字</button></div>
   </div>`;
 }
@@ -709,7 +709,7 @@ let saveT = 0;
 $('app').addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   const m = curMsg(); m.ans[f] = e.target.value;
-  if (e.target.id === 'draft') { m.ans['fb' + part] = draftOf(m); document.querySelector('.printdoc').textContent = titleOf(m) + '\n\n' + e.target.value; fitDraft(); }
+  if (e.target.id === 'draft') { m.ans['fb' + part] = draftOf(m); document.querySelector('.printdoc').textContent = e.target.value; fitDraft(); }
   if (f.startsWith('o3k') || f.startsWith('o3j')) summarize(m);
   m.upd = Date.now(); lsSet(PFX + m.key, m);
   clearTimeout(saveT); saveT = setTimeout(() => saveMsg(m), 800);
@@ -816,7 +816,7 @@ function fabPlace() {
 }
 function fabFill() {
   const m = curMsg(); if (!m || fabPanel.hidden) return;
-  const t = textOf(m);
+  const t = m.ans['fd' + part] ?? draftOf(m);
   fabPanel.innerHTML = '<div class="fph"><b>目前的申言稿</b><button type="button" class="btn sm ghost" id="fabClose">收起</button></div>' +
     '<pre class="fpt"></pre>';
   fabPanel.querySelector('.fpt').textContent = t || '還沒有寫任何內容。';
