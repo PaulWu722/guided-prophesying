@@ -116,9 +116,6 @@ async function connectDb() {
     if (view === 'weeks') render();
   } catch (e) { db = null; }
 }
-let dl = null;
-if (window.claude && window.claude.use) window.claude.use('downloads').then(x => { dl = x; if (view === 'final') render(); }).catch(() => {});
-
 /* ---------- 工具 ---------- */
 function hash(s) { let h = 5381; for (const c of s) h = ((h << 5) + h + c.codePointAt(0)) >>> 0; return 'm' + h.toString(36); }
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2200); }
@@ -156,6 +153,8 @@ function go(v, key, s) {
   view = v; if (key !== undefined) cur = key; if (s !== undefined) step = s;
   if (step >= STEPS.length || step < 0) step = 0;
   if (view !== 'home' && view !== 'weeks' && !curMsg()) view = 'home';
+  // 開頭的話沒有寫稿步驟頁，做完直接到申言稿
+  if (view === 'work') { part = STEPS[step].pi; if (part === 0) view = 'final'; }
   if (view === 'work' && curMsg()) { curMsg().step = step; lsSet(PFX + cur, curMsg()); }
   render(); window.scrollTo(0, 0);
 }
@@ -602,6 +601,7 @@ function renderWork() {
   ins = [];
   let chips = '';
   PARTS.forEach((p, pi) => {
+    if (pi === 0) return;
     chips += `<span class="stp sep">${PARTNUM[pi]}、${p.name}</span>`;
     STEPS.forEach((x, i) => { if (x.pi !== pi) return;
       chips += `<button class="stp${i === step ? ' on' : ''}${filled(m, x) ? ' done' : ''}" data-step="${i}" id="chip${i}"><span class="ck"></span>${x.t}</button>`; });
@@ -626,10 +626,10 @@ function renderWork() {
       ${fields.map(f => `<div class="fld"><label for="f_${f[0]}">${esc(f[1])}</label><div class="q">${esc(f[2])}</div>
         <textarea id="f_${f[0]}" data-f="${f[0]}" rows="4">${esc(m.ans[f[0]] || '')}</textarea></div>`).join('')}
       <div class="nav">
-        <button class="btn" data-a="prev" ${step === 0 ? 'disabled' : ''}>上一步</button>
+        <button class="btn" data-a="prev" ${st.si === 0 ? 'disabled' : ''}>上一步</button>
         <div class="row"><button class="btn ghost sm" data-a="big">${document.body.classList.contains('big') ? '一般字' : '大字'}</button>
         ${noSrc(m) ? '<button class="btn ghost sm" data-a="reimport">貼上信息內容</button>' : ''}</div>
-        ${step < STEPS.length - 1 ? '<button class="btn pri" data-a="next">下一步</button>' : '<button class="btn pri" data-a="final">看完整稿</button>'}
+        <button class="btn pri" data-a="next">下一步</button>
       </div>
     </section>
   </div>`;
@@ -668,25 +668,30 @@ function textOf(m, only) {
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
+// 目前這部分的申言稿（拿掉第一行的部分標題）
+const draftOf = m => textOf(m, part).replace(/^.*(\n|$)/, '');
+const titleOf = m => (m.week ? m.week + '　' : '') + m.title;
 function renderFinal() {
-  const m = curMsg();
-  $('curTitle').textContent = (m.week ? m.week + '　' : '') + m.title;
+  const m = curMsg(), base = draftOf(m), edit = m.ans['fd' + part], text = edit ?? base;
+  $('curTitle').textContent = '';
   return `<div class="final">
-    <p class="mut small">${esc(m.series)}</p>
-    <h1>${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h1>
-    <div class="row" style="margin-top:14px"><button class="btn pri" data-a="copyall">複製全文</button>
-      ${dl ? '<button class="btn" data-a="dl">下載文字檔</button>' : ''}
-      <button class="btn ghost" data-a="back">回去繼續寫</button></div>
-    <div class="doc">${sections(m).map((sec, i) => `<h3>${esc(sec.title)}<button class="btn sm ghost" data-copy="${i}">複製這段</button></h3>
-      ${sec.subs.filter(sb => sb.title || sb.items.length).map(sb => `${sb.title ? `<div class="sub">${esc(sb.title)}</div>` : ''}${sb.items.length ? sb.items.map(it => `<p class="tx">${sb.multi ? `<b>${esc(it.label)}：</b>` : ''}${esc(it.text)}</p>`).join('') : '<p class="tx no">還沒寫</p>'}`).join('')}`).join('')}</div>
+    <button class="btn sm ghost" data-a="back">‹ 返回</button>
+    <h2 class="sec">${esc(titleOf(m))}</h2>
+    <p class="ask">這是你的申言稿，可以直接修改，會自動儲存。</p>
+    ${edit !== undefined && edit !== base ? `<p><button class="btn sm ghost" data-a="redo">${m.ans['fb' + part] !== base ? '步驟內容有更新，重新產生申言稿' : '恢復成步驟產生的內容'}</button></p>` : ''}
+    <textarea id="draft" data-f="fd${part}" aria-label="申言稿">${esc(text)}</textarea>
+    <div class="printdoc">${esc(titleOf(m) + '\n\n' + text)}</div>
+    <div class="row dock"><button class="btn pri" data-a="pdf">下載PDF</button><button class="btn" data-a="copyall">複製文字</button></div>
   </div>`;
 }
+function fitDraft() { const t = $('draft'); if (!t) return; const y = scrollY; t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; scrollTo(0, y); }
 
 /* ---------- 繪製與事件 ---------- */
 function render() {
   const app = $('app');
   app.innerHTML = view === 'work' ? renderWork() : view === 'final' ? renderFinal() : view === 'weeks' ? renderWeeks() : view === 'outline' ? renderOutline() : view === 'read' ? renderRead() : view === 'solve' ? renderSolve() : view === 'group' ? renderGroup() : view === 'words' ? renderWords() : view === 'pday' ? renderPday() : view === 'pread' ? renderPread() : renderHome();
   if (view === 'group') updateBar();
+  if (view === 'final') fitDraft();
   fabUpdate();
   if (view === 'work') { const c = $('chip' + step); if (c) c.scrollIntoView({ block: 'nearest', inline: 'center' }); lastSel = ''; }
 }
@@ -694,6 +699,7 @@ let saveT = 0;
 $('app').addEventListener('input', e => {
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   const m = curMsg(); m.ans[f] = e.target.value;
+  if (e.target.id === 'draft') { m.ans['fb' + part] = draftOf(m); document.querySelector('.printdoc').textContent = titleOf(m) + '\n\n' + e.target.value; fitDraft(); }
   if (f.startsWith('o3k') || f.startsWith('o3j')) summarize(m);
   m.upd = Date.now(); lsSet(PFX + m.key, m);
   clearTimeout(saveT); saveT = setTimeout(() => saveMsg(m), 800);
@@ -745,7 +751,6 @@ $('app').addEventListener('click', async e => {
   }
   if (d.ins !== undefined) return insertText(ins[+d.ins]);
   if (el.id === 'insSel') { if (lastSel) insertText('「' + lastSel + '」'); return; }
-  if (d.copy !== undefined) return copy(textOf(m, +d.copy));
   switch (d.a) {
     case 'home': return go('home');
     case 'weeks': return go('weeks');
@@ -765,15 +770,13 @@ $('app').addEventListener('click', async e => {
     case 'final': return go('final', d.k || cur);
     case 'del': return delDlg(d.k);
     case 'prev': return go('work', cur, Math.max(0, step - 1));
-    case 'next': return go('work', cur, Math.min(STEPS.length - 1, step + 1));
-    case 'back': return go('work', cur, m.step || 0);
+    case 'next': return STEPS[step + 1]?.pi === STEPS[step].pi ? go('work', cur, step + 1) : go('final');
+    case 'back': if (part === 0) return go('words'); return go('work', cur, STEPS.findLastIndex(x => x.pi === part));
     case 'big': { const on = document.body.classList.toggle('big'); lsSet('shenyan.v1.big', on); el.textContent = on ? '一般字' : '大字'; return; }
-    case 'copyall': return copy(textOf(m));
-    case 'dl': {
-      try { await dl.save({ filename: (m.week ? m.week + ' ' : '') + m.title.slice(0, 30) + '－申言稿.txt', data: new Blob([textOf(m)], { type: 'text/plain;charset=utf-8' }) }); }
-      catch (err) { toast('沒有下載，可以改用「複製全文」'); }
-      return;
-    }
+    case 'copyall': return copy($('draft').value);
+    case 'pdf': return window.print();
+    case 'redo': return dialog('重新產生申言稿？', '<p>你在申言稿上直接修改的文字會被取代。</p>',
+      [['取消', 'btn ghost', closeDlg], ['重新產生', 'btn acc', () => { delete m.ans['fd' + part]; delete m.ans['fb' + part]; saveMsg(m); closeDlg(); render(); }]]);
   }
 });
 $('homeBtn').addEventListener('click', () => go('home'));
@@ -810,7 +813,7 @@ function fabFill() {
   $('fabClose').onclick = () => fabToggle(false);
 }
 function fabToggle(on) { fabPanel.hidden = !on; fab.setAttribute('aria-expanded', on); fabFill(); fabPlace(); }
-function fabUpdate() { const has = !!curMsg() && view !== 'home' && view !== 'weeks'; fab.hidden = !has; if (!has) fabPanel.hidden = true; else { fabPlace(); fabFill(); } }
+function fabUpdate() { const has = !!curMsg() && view !== 'home' && view !== 'weeks' && view !== 'final'; fab.hidden = !has; if (!has) fabPanel.hidden = true; else { fabPlace(); fabFill(); } }
 fab.addEventListener('pointerdown', e => { e.preventDefault(); fab.setPointerCapture?.(e.pointerId); fabDrag = { sx: e.clientX, sy: e.clientY, x: fab.offsetLeft, y: fab.offsetTop, moved: false }; });
 fab.addEventListener('pointermove', e => {
   if (!fabDrag) return;

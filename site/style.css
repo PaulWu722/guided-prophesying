@@ -200,3 +200,14 @@ input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);borde
 /* 短頁面也貼在畫面最下端 */
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:6;margin:0;padding-inline:max(16px,calc((100% - 788px)/2))}
 .final:has(.dock){padding-bottom:140px}
+/* 申言稿頁 */
+#draft{min-height:240px;overflow:hidden;font-size:17px;line-height:1.9}
+.dock .btn+.btn{margin-inline-start:4px}
+.printdoc{display:none}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#000}
+  header,#fab,#fabPanel,.toast,.dlg,.final>:not(.printdoc){display:none!important}
+  .final,.final:has(.dock){padding:0;max-width:none}
+  .printdoc{display:block;white-space:pre-wrap;font:14px/1.9 "Noto Serif TC",serif}
+}
