@@ -450,8 +450,6 @@ document.addEventListener('pointerdown', e => {
 });
 document.addEventListener('pointermove', e => {
   if (grip === null) return;
-  // 拖到畫面邊緣時自動捲動
-  if (e.clientY > innerHeight - 110 && !dropAt(e)?.dataset.bar) scrollBy(0, 14); else if (e.clientY < 90) scrollBy(0, -14);
   gripShow(dropAt(e));
 });
 document.addEventListener('pointerup', e => {
@@ -461,6 +459,8 @@ document.addEventListener('pointerup', e => {
   if (to) assign(curMsg(), i, boxOf(to));
 });
 document.addEventListener('pointercancel', () => { grip = null; gripShow(); });
+// 拖大點的時候畫面固定不動，放開後才能滑
+['touchmove', 'wheel'].forEach(t => document.addEventListener(t, e => { if (grip !== null) e.preventDefault(); }, { passive: false }));
 /* ---------- 開頭的話：本週綱目頁 ---------- */
 function renderOutline() {
   const m = curMsg(), w = WEEKS.find(x => weekKey(x) === m.key), has = (m.src.outline || []).length;
