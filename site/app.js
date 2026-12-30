@@ -474,7 +474,7 @@ function renderOutline() {
     ${m.src.reading ? `<p><b>讀經：</b>${esc(m.src.reading)}</p>` : ''}
     ${has ? dayBoxes(m.src.outline) + '<p class="small mut">《晨興聖言》版權屬台灣福音書房。</p>'
       : `<p class="mut">本週綱目還沒抓到。</p>${w && w.posts[0] ? `<p><a href="${SITE}/${w.posts[0]}" target="_blank" rel="noopener">到部落格看本週綱目</a></p>` : ''}`}
-    <div class="row" style="margin-top:24px"><button class="btn pri" data-a="read">開始寫開頭的話</button>
+    <div class="row dock"><button class="btn pri" data-a="read">開始寫開頭的話</button>
     ${has ? '' : '<button class="btn ghost sm" data-a="reimport">貼上本週綱目</button>'}</div>
   </div>`;
 }
