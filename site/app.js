@@ -244,7 +244,7 @@ function tick() {
   const b = $('wait'); if (!b) return;
   const left = Math.max(0, Math.ceil((b.dataset.end - Date.now()) / 1000));
   b.disabled = left > 0;
-  b.textContent = left ? '禱讀中 ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : '下一步：選主題';
+  b.textContent = left ? '禱讀中 ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : b.dataset.label;
 }
 setInterval(tick, 500);
 function renderPread() {
@@ -261,7 +261,7 @@ function renderPread() {
     ${dd && dd.body.length ? `<section class="wbox"><h3>晨興餧養</h3>${dd.body.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${dd && dd.ministry.length ? `<section class="wbox"><h3>信息選讀</h3>${dd.ministry.map(p => `<p>${esc(p)}</p>`).join('')}</section>` : ''}
     ${post ? `<p><a href="${SITE}/${post}" target="_blank" rel="noopener">到部落格讀週${d}的晨興聖言全文</a></p>` : ''}
-    <div class="dock"><div class="pray go"><span>請用禱告的靈把這天的晨興聖言禱讀一遍。</span><button class="btn pri" id="wait" data-a="ptopic" data-end="${waits[m.key + d] ??= Date.now() + 180000}" disabled>下一步：選主題</button></div></div>
+    <div class="dock"><div class="pray go"><span>請用禱告的靈把這天的晨興聖言禱讀一遍。</span><button class="btn pri" id="wait" data-a="ptopic" data-label="下一步：選主題" data-end="${waits[m.key + d] ??= Date.now() + 180000}" disabled>下一步：選主題</button></div></div>
   </div>`;
 }
 /* ---------- 開頭的話：篇題與大點 ---------- */
@@ -272,7 +272,7 @@ function renderRead() {
     <button class="btn sm ghost" data-a="outline">‹ 返回</button>
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     ${olHtml((m.src.outline || []).filter(x => x.lv === 1).map(x => ({ ...x, day: '' })))}
-    <div class="dock"><div class="pray go"><span>請用禱告的靈把篇題和大點禱讀享受一遍。</span><button class="btn pri" data-a="solve">下一步</button></div></div>
+    <div class="dock"><div class="pray go"><span>請用禱告的靈把篇題和大點禱讀享受一遍。</span><button class="btn pri" id="wait" data-a="solve" data-label="下一步" data-end="${waits[m.key] ??= Date.now() + 180000}" disabled>下一步</button></div></div>
   </div>`;
 }
 /* ---------- 開頭的話：解篇題 ---------- */
