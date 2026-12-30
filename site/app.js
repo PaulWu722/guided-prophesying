@@ -369,7 +369,7 @@ function renderSolve() {
     <h2 class="sec">${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</h2>
     <p class="ask">請像畫螢光筆一樣，在篇題上拖一拖，把關鍵字標出來（點一下可擦掉）。</p>
     <p class="circle">${markable(m, 't', m.title)}</p>
-    <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題用白話的方式講過一遍。</label>
+    <div class="fld"><label for="f_o1p">圈好之後，請你用三到四句話把篇題裡的關鍵字用白話的方式講過一遍。</label>
       <textarea id="f_o1p" data-f="o1p" rows="6">${esc(m.ans.o1p || '')}</textarea></div>
     <div class="row dock"><button class="btn pri" data-a="group">下一步</button></div>
   </div>`;
