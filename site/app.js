@@ -212,27 +212,6 @@ function delDlg(k) {
       delete msgs[k]; lsDel(PFX + k); if (db) { pend.add(k); pushNext(); } closeDlg(); render();
     }]]);
 }
-function backupDlg() {
-  const data = JSON.stringify({ app: 'shenyan', v: 1, msgs: Object.values(msgs) });
-  dialog('匯出備份', `<p class="small">複製下面整段文字保存起來；換裝置時用「匯入備份」貼上即可還原。</p><textarea readonly id="bk">${esc(data)}</textarea>`,
-    [['關閉', 'btn ghost', closeDlg], ['複製', 'btn pri', () => copy(data)]]);
-}
-function restoreDlg() {
-  dialog('匯入備份', `<textarea id="rs" placeholder="貼上之前匯出的備份文字"></textarea><p class="small mut">同一篇會保留較新的版本。</p>`,
-    [['取消', 'btn ghost', closeDlg], ['匯入', 'btn pri', () => {
-      try {
-        const d = JSON.parse($('rs').value); let n = 0;
-        (d.msgs || []).forEach(m => {
-          if (!m || typeof m.key !== 'string' || !/^m[0-9a-z]+$/.test(m.key) || !m.src || !m.ans) return;
-          const l = msgs[m.key]; if (l && (l.upd || 0) >= (m.upd || 0)) return;
-          if (!Array.isArray(m.src.outline)) m.src.outline = []; if (!m.src.days || typeof m.src.days !== 'object') m.src.days = {};
-          msgs[m.key] = m; lsSet(PFX + m.key, m); if (db) pend.add(m.key); n++;
-        });
-        pushNext(); closeDlg(); toast(`匯入了 ${n} 篇`); render();
-      } catch (e) { toast('這段文字不是有效的備份'); }
-    }]]);
-}
-
 /* ---------- 首頁：只選部分 ---------- */
 const partName = p => p.name + (p.note ? '（' + p.note + '）' : '');
 function renderHome() {
@@ -505,14 +484,13 @@ function renderWeeks() {
   const others = Object.values(msgs).filter(m => !keys.includes(m.key)).sort((a, b) => (b.upd || 0) - (a.upd || 0));
   return `
   <button class="btn sm ghost" data-a="home">‹ 返回</button>
-  <h2 class="sec">${partName(PARTS[part])}：選擇週數</h2>
+  <h2 class="sec">請先選擇目標信息週數</h2>
   <p class="mut">${SERIES ? esc(SERIES) : '週數清單載入失敗，請重新整理。'}</p>
   <div class="pick3">${WEEKS.map(w => `<button type="button" data-week="${w.n}">${w.week}<small>${esc(w.title)}</small></button>`).join('')}</div>
   ${others.length ? `<h2 class="sec">之前寫的篇章</h2><div class="list">${others.map(m => `
     <div class="item"><div class="t"><b>${esc(m.week ? m.week + '　' : '')}${esc(m.title)}</b></div>
       <div class="row"><button class="btn sm pri" data-a="open" data-k="${m.key}">開啟</button>
-      <button class="btn sm ghost" data-a="del" data-k="${m.key}">刪除</button></div></div>`).join('')}</div>` : ''}
-  <div class="row small"><button class="btn sm ghost" data-a="backup">匯出備份</button><button class="btn sm ghost" data-a="restore">匯入備份</button></div>`;
+      <button class="btn sm ghost" data-a="del" data-k="${m.key}">刪除</button></div></div>`).join('')}</div>` : ''}`;
 }
 
 // 從綱目一點的文字裡找出經文出處：「—」後面的部分和括號裡的出處；沒寫書名的沿用前一處的書名
@@ -788,8 +766,6 @@ $('app').addEventListener('click', async e => {
     case 'open': return go('work', d.k, msgs[d.k].step || 0);
     case 'final': return go('final', d.k || cur);
     case 'del': return delDlg(d.k);
-    case 'backup': return backupDlg();
-    case 'restore': return restoreDlg();
     case 'prev': return go('work', cur, Math.max(0, step - 1));
     case 'next': return go('work', cur, Math.min(STEPS.length - 1, step + 1));
     case 'back': return go('work', cur, m.step || 0);
