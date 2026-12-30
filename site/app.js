@@ -438,7 +438,11 @@ function renderGroup() {
     <div class="row" style="margin-top:20px"><button class="btn pri" data-a="words">下一步</button></div>
     <div class="bar2" role="toolbar" aria-label="分組">
       <span class="small">${sel === null ? '先點一個大點' : '大點' + esc(mj[sel]?.n) + ' 放進'}</span>
-      <div class="nums">${Array.from({ length: boxCount(m) }, (_, b) => `<button type="button" data-c="${b % 6}" data-bar="${b}" aria-label="第${b + 1}組">${b + 1}</button>`).join('')}
+      <div class="nums">${Array.from({ length: boxCount(m) }, (_, b) => {
+        // 數字框下面用小圓圈標出已放進這一組的大點（壹、貳…）
+        const ns = mj.map((x, i) => at.get(i) === b ? x.n : '').filter(Boolean);
+        return `<span class="numw" data-w="${b}" data-c="${b % 6}"><button type="button" data-c="${b % 6}" data-bar="${b}" aria-label="第${b + 1}組${ns.length ? '，已放' + ns.join('、') : ''}">${b + 1}</button>${ns.length ? `<span class="chips" aria-hidden="true">${ns.map(n => `<i>${esc(n)}</i>`).join('')}</span>` : ''}</span>`;
+      }).join('')}
       ${at.has(sel) ? '<button type="button" class="out" data-bar="">拿出</button>' : ''}</div>
       <button type="button" class="plus" data-a="addbox" aria-label="增加一組">＋</button>
     </div>
@@ -449,7 +453,7 @@ function updateBar() {
   const bar = document.querySelector('.bar2'); if (!bar) return;
   const edge = innerHeight - bar.offsetHeight - 40;
   document.querySelectorAll('.grp').forEach((g, b) => {
-    const n = bar.querySelector(`[data-bar="${b}"]`); if (n) n.hidden = g.getBoundingClientRect().top < edge;
+    const n = bar.querySelector(`[data-w="${b}"]`); if (n) n.hidden = g.getBoundingClientRect().top < edge;
   });
 }
 addEventListener('scroll', updateBar, { passive: true });
