@@ -242,7 +242,8 @@ function renderPday() {
 const waits = {};
 function tick() {
   const b = $('wait'); if (!b) return;
-  const left = Math.max(0, Math.ceil((b.dataset.end - Date.now()) / 1000));
+  // 測試用：這個瀏覽器有 nowait 記號就不倒數，一般使用者不會有
+  const left = lsGet('shenyan.v1.nowait') ? 0 : Math.max(0, Math.ceil((b.dataset.end - Date.now()) / 1000));
   b.disabled = left > 0;
   b.textContent = left ? '禱讀中 ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') : b.dataset.label;
 }
