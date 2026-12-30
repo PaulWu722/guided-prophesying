@@ -30,7 +30,7 @@ const PARTS = [
       ['o3a', '大點相串', '把所有大點連起來，說出這篇信息的脈絡。']],
       tips: ['先只讀大點，看信息怎樣一步步推進。', '可以用「先…接著…最後…」把大點串成一段話。', '再看每個大點底下的中點，抓住每段的發展。'] }
   ] },
-  { id: 'proph', name: '週間申言稿', steps: [
+  { id: 'proph', name: '週間申言稿', soon: true, steps: [
     { id: 'p1', t: '主題', ref: 'days', pickDay: true, fields: [
       ['p1a', '我的申言主題', '在左邊先選一天，再點那天綱目裡的一個點，就會帶進這裡；也可以自己改寫。']],
       tips: ['先從週一到週六選一天。', '左邊會列出那天綱目的大點、中點、小點。', '點一個你最有感覺的點，作為申言主題。'] },
@@ -45,7 +45,7 @@ const PARTS = [
       ['p5a', '經歷（可略過）', '這週主在哪件事上光照你？你怎樣經歷這個真理？']],
       tips: ['從信息選讀中找一段合適的職事信息來應用。', '帶到日常：學校、工作、家庭、召會生活。', '若這週有生活中的光照與經歷，簡短、真實地說，見證基督而不是見證自己。'] }
   ] },
-  { id: 'close', name: '總結', steps: [
+  { id: 'close', name: '總結', soon: true, steps: [
     { id: 'c1', t: '尋求負擔的話', ref: 'review', fields: [
       ['c1a', '本篇重點', '這篇信息最重要的是什麼？'],
       ['c1b', '聖徒的需要', '你觀察到聖徒現在需要什麼？'],
@@ -163,6 +163,7 @@ function go(v, key, s) {
   if (step >= STEPS.length || step < 0) step = 0;
   if (view !== 'home' && view !== 'weeks' && !curMsg()) view = 'home';
   // 開頭的話沒有寫稿步驟頁，做完直接到申言稿
+  if (view === 'work' && PARTS[STEPS[step].pi].soon) step = 0;
   if (view === 'work') { part = STEPS[step].pi; if (part === 0) view = 'final'; }
   if (view === 'work' && curMsg()) { curMsg().step = step; lsSet(PFX + cur, curMsg()); }
   render(); window.scrollTo(0, 0);
@@ -224,7 +225,7 @@ function delDlg(k) {
 const partName = p => p.name + (p.note ? '（' + p.note + '）' : '');
 function renderHome() {
   $('curTitle').textContent = '';
-  return `<div class="pick3">${PARTS.map((p, i) => `<button type="button" data-part="${i}">${partName(p)}</button>`).join('')}</div>`;
+  return `<div class="pick3">${PARTS.map((p, i) => `<button type="button" data-part="${i}"${p.soon ? ' disabled' : ''}>${partName(p)}${p.soon ? '<small>開發中</small>' : ''}</button>`).join('')}</div>`;
 }
 /* ---------- 第二頁：選週數 ---------- */
 function openWeek(n) {
