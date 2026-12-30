@@ -672,7 +672,7 @@ function openingText(m) {
   const A = k => (m.ans[k] || '').trim(), out = [];
   if (m.title) out.push('本篇的篇題是：' + m.title);
   if (A('o1p')) out.push(A('o1p'));
-  if (A('o1v')) out.push('支持本篇主題的經文是' + A('o1v'));
+  if (A('o1v')) out.push('本篇信息出自' + A('o1v').replace('「', '，說到「'));
   if (A('o3s')) out.push(A('o3s'));
   majors(m).forEach((x, i) => { if (A('o3v' + i)) out.push(x.n + '、' + A('o3v' + i)); });
   return out.join('\n');
